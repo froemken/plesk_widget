@@ -45,7 +45,7 @@ final readonly class DataHandlerHook
      * processDatamap_postProcessFieldArray is not triggered.
      */
     public function processDatamap_preProcessFieldArray(
-        array &$incomingFieldArray,
+        ?array &$incomingFieldArray,
         string $table,
         int|string $id,
         DataHandler $dataHandler,
