@@ -26,9 +26,13 @@ readonly class PleskSiteService
      */
     public function getSites(Client $pleskClient): array
     {
+        $cacheIdentifier = 'plesk_widget_sites_' . sha1(
+            $pleskClient->getProtocol() . '://' . $pleskClient->getHost() . ':' . $pleskClient->getPort(),
+        );
+
         // Early return, if sites are already collected
-        if ($this->cache->has('plesk-widget-sites')) {
-            return $this->cache->get('plesk-widget-sites');
+        if ($this->cache->has($cacheIdentifier)) {
+            return $this->cache->get($cacheIdentifier);
         }
 
         $sites = [];
@@ -36,7 +40,7 @@ readonly class PleskSiteService
             $sites[] = new Site($pleskClient, $generalInfo);
         }
 
-        $this->cache->set('plesk-widget-sites', $sites);
+        $this->cache->set($cacheIdentifier, $sites);
 
         return $sites;
     }
