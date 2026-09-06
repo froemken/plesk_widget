@@ -40,29 +40,36 @@ readonly class PleskClientFactory
             );
         }
 
-        $encryptedPassword = $record->get('password');
-        if ($encryptedPassword !== '') {
-            try {
-                $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-                $cipherValue = CipherValue::fromSerialized($encryptedPassword);
-                $password = $this->cipherService->decrypt($cipherValue, $secretKey);
-            } catch (\Exception $e) {
-                // If decryption fails, we assume the password is still in plain text
-                // (e.g. for records created before this feature was introduced).
-                $this->logger->debug('Failed to decrypt Plesk password: ' . $e->getMessage());
-            }
-        }
-
         $pleskClient = new Client(
             $record->get('host'),
             (int)$record->get('port'),
         );
         $pleskClient->setCredentials(
             $record->get('username'),
-            $password,
+            $this->resolvePassword((string)$record->get('password')),
         );
 
         return $pleskClient;
+    }
+
+    private function resolvePassword(string $encryptedPassword): string
+    {
+        if ($encryptedPassword === '') {
+            return '';
+        }
+
+        try {
+            $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
+            $cipherValue = CipherValue::fromSerialized($encryptedPassword);
+
+            return $this->cipherService->decrypt($cipherValue, $secretKey);
+        } catch (\Exception $e) {
+            // If decryption fails, assume the password is still in plain text
+            // (e.g. for records created before this feature was introduced).
+            $this->logger->debug('Failed to decrypt Plesk password, falling back to raw value: ' . $e->getMessage());
+
+            return $encryptedPassword;
+        }
     }
 
     private function validateRecord(Record $record): bool
