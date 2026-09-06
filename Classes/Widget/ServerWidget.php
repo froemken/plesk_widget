@@ -29,6 +29,9 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
 readonly class ServerWidget implements WidgetRendererInterface
 {
+    // External endpoint used to determine the public IP address of the server.
+    private const EXTERNAL_IP_URL = 'https://ipecho.net/plain';
+
     public function __construct(
         private WidgetConfigurationInterface $configuration,
         private BackendViewFactory $backendViewFactory,
@@ -114,9 +117,13 @@ readonly class ServerWidget implements WidgetRendererInterface
         );
     }
 
+    /**
+     * Resolves the public IP address of the server via an external service.
+     * This also works reliably inside containerized environments such as
+     * DDEV or Docker.
+     */
     private function getExternalIpAddress(): string
     {
-        // Get external IP address. Works also within DDEV/Docker containers
-        return file_get_contents('http://ipecho.net/plain');
+        return trim((string)GeneralUtility::getUrl(self::EXTERNAL_IP_URL));
     }
 }
