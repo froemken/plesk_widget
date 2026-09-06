@@ -18,6 +18,7 @@ use StefanFroemken\PleskWidget\DataProvider\ServerDataProvider;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use StefanFroemken\PleskWidget\Service\PleskSiteService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -76,20 +77,7 @@ readonly class ServerWidget implements WidgetRendererInterface
             $variables['error'] = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
         } else {
             try {
-                $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
-                $externalIpAddress = $this->getExternalIpAddress();
-
-                $variables['customer'] = $this->dataProvider->getCustomer($pleskClient);
-                $variables['externalIpAddress'] = $externalIpAddress;
-                $variables['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
-
-                if (
-                    ($domain = $pleskServerRecord->get('domain'))
-                    && ($site = $this->pleskSiteService->getSiteByName($domain, $pleskClient))
-                    && $ipAddresses = $site->getHosting()->getIpAddresses()
-                ) {
-                    $variables['ipAddresses'] = $ipAddresses;
-                }
+                $variables = array_merge($variables, $this->loadWidgetData($pleskServerRecord));
             } catch (ExtensionSettingException $extensionSettingException) {
                 $variables['error'] = $extensionSettingException->getMessage();
             }
@@ -102,6 +90,37 @@ readonly class ServerWidget implements WidgetRendererInterface
             label: $context->configuration->getTitle(),
             refreshable: true,
         );
+    }
+
+    private function loadWidgetData(Record $pleskServerRecord): array
+    {
+        $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
+        $externalIpAddress = $this->getExternalIpAddress();
+
+        $data = [
+            'customer' => $this->dataProvider->getCustomer($pleskClient),
+            'externalIpAddress' => $externalIpAddress,
+        ];
+
+        if ($this->getBackendUser()->isAdmin()) {
+            $data['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
+        }
+
+        $domain = (string)$pleskServerRecord->get('domain');
+        if ($domain !== '') {
+            $site = $this->pleskSiteService->getSiteByName($domain, $pleskClient);
+            $ipAddresses = $site?->getHosting()?->getIpAddresses();
+            if ($ipAddresses !== null && $ipAddresses !== []) {
+                $data['ipAddresses'] = $ipAddresses;
+            }
+        }
+
+        return $data;
+    }
+
+    private function getBackendUser(): BackendUserAuthentication
+    {
+        return $GLOBALS['BE_USER'];
     }
 
     protected function getButtonProvider(
