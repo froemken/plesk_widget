@@ -15,6 +15,7 @@ use PleskX\Api\Client;
 use StefanFroemken\PleskWidget\Client\ExtensionSettingException;
 use StefanFroemken\PleskWidget\Client\PleskClientFactory;
 use StefanFroemken\PleskWidget\Plesk\Webspace\Limits;
+use StefanFroemken\PleskWidget\Widget\DisplayUnit;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Dashboard\WidgetApi;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
@@ -66,46 +67,27 @@ readonly class WebspaceDataProvider
         }
 
         $diskSpace = (int)$this->getLimit('disk_space', $pleskClient)->value;
+        $httpdocs = $diskUsage->httpdocs + $diskUsage->httpsdocs;
+        $usedSpace = $httpdocs + $diskUsage->dbases + $diskUsage->logs;
+        $freeSpace = max(0, $diskSpace - $usedSpace);
 
         return [
-            0 => $this->calcDiskUsage(
-                ($diskUsage->httpdocs + $diskUsage->httpsdocs),
-                $diskSpace,
-                $widgetContext,
-            ),
-            1 => $this->calcDiskUsage(
-                $diskUsage->dbases,
-                $diskSpace,
-                $widgetContext,
-            ),
-            2 => $this->calcDiskUsage(
-                $diskUsage->logs,
-                $diskSpace,
-                $widgetContext,
-            ),
-            3 => $this->calcDiskUsage(
-                ($diskSpace - $diskUsage->httpdocs + $diskUsage->httpsdocs + $diskUsage->dbases + $diskUsage->logs),
-                $diskSpace,
-                $widgetContext,
-            ),
+            0 => $this->calcDiskUsage($httpdocs, $diskSpace, $widgetContext),
+            1 => $this->calcDiskUsage($diskUsage->dbases, $diskSpace, $widgetContext),
+            2 => $this->calcDiskUsage($diskUsage->logs, $diskSpace, $widgetContext),
+            3 => $this->calcDiskUsage($freeSpace, $diskSpace, $widgetContext),
         ];
     }
 
     private function calcDiskUsage(int $part, int $total, WidgetContext $widgetContext): float
     {
-        $diskUsageType = $widgetContext->settings->get('unit');
+        $displayUnit = DisplayUnit::tryFrom((string)$widgetContext->settings->get('unit')) ?? DisplayUnit::Percentage;
 
-        if ($diskUsageType === '%' && $total !== 0) {
-            $value = round(100 / $total * $part, 4);
-        } elseif ($diskUsageType === 'MB') {
-            $value = round($part / 1024 / 1024, 4);
-        } elseif ($diskUsageType === 'GB') {
-            $value = round($part / 1024 / 1024 / 1024, 4);
-        } else {
-            $value = (float)$part;
-        }
-
-        return $value;
+        return match ($displayUnit) {
+            DisplayUnit::Percentage => $total > 0 ? round(100 / $total * $part, 4) : (float)$part,
+            DisplayUnit::MegaByte => round($part / 1024 / 1024, 4),
+            DisplayUnit::GigaByte => round($part / 1024 / 1024 / 1024, 4),
+        };
     }
 
     private function getLimit(string $limit, Client $pleskClient): \StefanFroemken\PleskWidget\Plesk\Webspace\Limit

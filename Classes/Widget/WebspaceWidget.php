@@ -102,6 +102,8 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
         $pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord(
             (int)$this->widgetContext->settings->get('pleskServer'),
         );
+        $unitSetting = (string)$this->widgetContext->settings->get('unit');
+        $displayUnit = DisplayUnit::tryFrom($unitSetting) ?? DisplayUnit::Percentage;
 
         return [
             'graphConfig' => [
@@ -115,7 +117,7 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
                         ],
                         'title' => [
                             'display' => true,
-                            'text' => 'Usage in ' . DisplayUnit::from($this->widgetContext->settings->get('unit'))->value,
+                            'text' => 'Usage in ' . $displayUnit->getLabel(),
                         ],
                         'tooltip' => [
                             'enabled' => true,

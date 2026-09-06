@@ -16,4 +16,13 @@ enum DisplayUnit: string
     case MegaByte = 'mb';
     case GigaByte = 'gb';
     case Percentage = '%';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::MegaByte => 'MB',
+            self::GigaByte => 'GB',
+            self::Percentage => '%',
+        };
+    }
 }
