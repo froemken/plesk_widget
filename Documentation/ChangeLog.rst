@@ -6,6 +6,12 @@
 ChangeLog
 =========
 
+**Version 5.0.0**
+
+*   [!!!][FEATURE] Switch Plesk API authentication to encrypted Secret Key token
+*   [FEATURE] Add UpgradeWizard to migrate existing credentials to token
+*   [DOCS] Document Plesk Obsidian 18.0.79+ REST API requirement and upgrade order
+
 **Version 3.0.1**
 
 *   Add builder pattern for ExtConf
