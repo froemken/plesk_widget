@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace StefanFroemken\PleskWidget\Service;
 
 use PleskX\Api\Client;
+use StefanFroemken\PleskWidget\Plesk\Hosting;
 use StefanFroemken\PleskWidget\Plesk\Site;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 
@@ -22,7 +23,7 @@ readonly class PleskSiteService
     ) {}
 
     /**
-     * @return Site[]
+     * @return list<Site>
      */
     public function getSites(Client $pleskClient): array
     {
@@ -32,12 +33,15 @@ readonly class PleskSiteService
 
         // Early return, if sites are already collected
         if ($this->cache->has($cacheIdentifier)) {
-            return $this->cache->get($cacheIdentifier);
+            $cached = $this->cache->get($cacheIdentifier);
+            if (is_array($cached)) {
+                return $cached;
+            }
         }
 
         $sites = [];
         foreach ($pleskClient->site()->getAll() as $generalInfo) {
-            $sites[] = new Site($pleskClient, $generalInfo);
+            $sites[] = new Site($generalInfo);
         }
 
         $this->cache->set($cacheIdentifier, $sites);
@@ -54,5 +58,30 @@ readonly class PleskSiteService
         }
 
         return null;
+    }
+
+    public function getHosting(Site $site, Client $pleskClient): ?Hosting
+    {
+        $response = $pleskClient->request([
+            'site' => [
+                'get' => [
+                    'filter' => [
+                        'guid' => $site->getGeneralInformation()->guid,
+                    ],
+                    'dataset' => [
+                        'hosting' => null,
+                    ],
+                ],
+            ],
+        ]);
+
+        if (!property_exists($response->data->hosting, 'vrt_hst')) {
+            return null;
+        }
+
+        return new Hosting(
+            $response->data->hosting->vrt_hst->ip_address,
+            $response->data->hosting->vrt_hst->property,
+        );
     }
 }

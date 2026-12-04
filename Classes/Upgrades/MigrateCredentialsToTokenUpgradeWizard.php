@@ -12,12 +12,9 @@ declare(strict_types=1);
 namespace StefanFroemken\PleskWidget\Upgrades;
 
 use Psr\Log\LoggerInterface;
-use StefanFroemken\PleskWidget\PasswordPolicy\Validator\PleskPasswordValidator;
+use StefanFroemken\PleskWidget\Service\PleskTokenCipherService;
 use TYPO3\CMS\Core\Attribute\UpgradeWizard;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherService;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherValue;
-use TYPO3\CMS\Core\Crypto\Cipher\KeyFactory;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
@@ -32,8 +29,7 @@ final readonly class MigrateCredentialsToTokenUpgradeWizard implements UpgradeWi
 
     public function __construct(
         private ConnectionPool $connectionPool,
-        private CipherService $cipherService,
-        private KeyFactory $keyFactory,
+        private PleskTokenCipherService $tokenCipherService,
         private LoggerInterface $logger,
     ) {}
 
@@ -121,47 +117,39 @@ final readonly class MigrateCredentialsToTokenUpgradeWizard implements UpgradeWi
         }
 
         try {
-            $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-            $dataHandler->start(
-                [
-                    self::TABLE => [
-                        $uid => [
-                            'username' => (string)$record['username'],
-                            'password' => $this->decryptPassword((string)$record['password']),
-                        ],
-                    ],
-                ],
-                [],
-                $this->getBackendUser(),
-            );
-            $dataHandler->process_datamap();
-
-            if ($dataHandler->errorLog !== []) {
-                $this->logger->error('Failed to migrate Plesk server record ' . $uid . ': ' . implode('; ', $dataHandler->errorLog));
-                return false;
-            }
-
-            return true;
+            return $this->processRecordViaDataHandler($uid, $record);
         } catch (\Throwable $e) {
             $this->logger->error('Exception migrating Plesk server record ' . $uid . ': ' . $e->getMessage(), ['exception' => $e]);
             return false;
         }
     }
 
-    private function decryptPassword(string $encryptedPassword): string
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function processRecordViaDataHandler(int $uid, array $record): bool
     {
-        if ($encryptedPassword === '') {
-            return '';
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(
+            [
+                self::TABLE => [
+                    $uid => [
+                        'username' => (string)$record['username'],
+                        'password' => $this->tokenCipherService->decrypt((string)$record['password']),
+                    ],
+                ],
+            ],
+            [],
+            $this->getBackendUser(),
+        );
+        $dataHandler->process_datamap();
+
+        if ($dataHandler->errorLog !== []) {
+            $this->logger->error('Failed to migrate Plesk server record ' . $uid . ': ' . implode('; ', $dataHandler->errorLog));
+            return false;
         }
 
-        try {
-            $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-            $cipherValue = CipherValue::fromSerialized($encryptedPassword);
-
-            return $this->cipherService->decrypt($cipherValue, $secretKey);
-        } catch (\Exception) {
-            return $encryptedPassword;
-        }
+        return true;
     }
 
     private function getBackendUser(): BackendUserAuthentication

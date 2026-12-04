@@ -17,13 +17,12 @@ use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use StefanFroemken\PleskWidget\Service\PleskSiteService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-readonly class PhpWidget implements WidgetRendererInterface
+final readonly class PhpWidget implements WidgetRendererInterface
 {
     public function __construct(
         private WidgetConfigurationInterface $configuration,
@@ -36,60 +35,67 @@ readonly class PhpWidget implements WidgetRendererInterface
     public function getSettingsDefinitions(): array
     {
         return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
+            $this->pleskServerRecordService->createServerSettingDefinition(),
         ];
     }
 
     public function renderWidget(WidgetContext $context): WidgetResult
     {
         $view = $this->backendViewFactory->create($context->request);
-
-        $variables = [
-            'configuration' => $context->configuration,
-            'error' => '',
-        ];
-
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-
-        if ($pleskServerRecordUid === 0) {
-            $variables['error'] = 'Please use the configuration icon to select a Plesk server record '
-                . 'created on the TYPO3 root page (ID 0).';
-        } elseif (
-            ($pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid))
-            && !$pleskServerRecord instanceof Record
-        ) {
-            $variables['error'] = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
-        } else {
-            try {
-                $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
-                $domain = $pleskServerRecord->get('domain');
-
-                if ($domain === '') {
-                    $variables['error'] = 'You have to select a domain name in extension settings of EXT:plesk-widget.';
-                } elseif ($site = $this->pleskSiteService->getSiteByName($domain, $pleskClient)) {
-                    $variables['domain'] = $domain;
-                    $variables['hosting'] = $site->getHosting();
-                } else {
-                    $variables['error'] = 'Plesk API can not retrieve domain information for ' . $domain;
-                }
-            } catch (ExtensionSettingException $extensionSettingException) {
-                $variables['error'] = $extensionSettingException->getMessage();
-            }
-        }
-
-        $view->assignMultiple($variables);
+        $view->assignMultiple($this->resolveWidgetVariables($context));
 
         return new WidgetResult(
             content: $view->render('Widget/Php'),
             label: $context->configuration->getTitle(),
             refreshable: true,
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveWidgetVariables(WidgetContext $context): array
+    {
+        $variables = [
+            'configuration' => $context->configuration,
+            'error' => '',
+        ];
+
+        $resolution = $this->pleskServerRecordService->resolveFromContext($context);
+        if (!$resolution->record instanceof Record) {
+            $variables['error'] = $resolution->error;
+            return $variables;
+        }
+
+        return $this->loadPhpSettings($variables, $resolution->record);
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     * @return array<string, mixed>
+     */
+    private function loadPhpSettings(array $variables, Record $pleskServerRecord): array
+    {
+        $domain = (string)$pleskServerRecord->get('domain');
+        if ($domain === '') {
+            $variables['error'] = 'You have to select a domain name in extension settings of EXT:plesk-widget.';
+            return $variables;
+        }
+
+        try {
+            $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
+            $site = $this->pleskSiteService->getSiteByName($domain, $pleskClient);
+            if ($site === null) {
+                $variables['error'] = 'Plesk API can not retrieve domain information for ' . $domain;
+                return $variables;
+            }
+
+            $variables['domain'] = $domain;
+            $variables['hosting'] = $this->pleskSiteService->getHosting($site, $pleskClient);
+        } catch (ExtensionSettingException $extensionSettingException) {
+            $variables['error'] = $extensionSettingException->getMessage();
+        }
+
+        return $variables;
     }
 }

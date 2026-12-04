@@ -16,13 +16,12 @@ use StefanFroemken\PleskWidget\DataProvider\LimitsDataProvider;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-readonly class LimitsWidget implements WidgetRendererInterface
+final readonly class LimitsWidget implements WidgetRendererInterface
 {
     public function __construct(
         private WidgetConfigurationInterface $configuration,
@@ -34,22 +33,14 @@ readonly class LimitsWidget implements WidgetRendererInterface
     public function getSettingsDefinitions(): array
     {
         return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
+            $this->pleskServerRecordService->createServerSettingDefinition(),
         ];
     }
 
     public function renderWidget(WidgetContext $context): WidgetResult
     {
         $view = $this->backendViewFactory->create($context->request);
-        $variables = $this->resolveWidgetVariables($context);
-        $view->assignMultiple($variables);
+        $view->assignMultiple($this->resolveWidgetVariables($context));
 
         return new WidgetResult(
             content: $view->render('Widget/Limits'),
@@ -69,20 +60,13 @@ readonly class LimitsWidget implements WidgetRendererInterface
             'items' => [],
         ];
 
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-        if ($pleskServerRecordUid === 0) {
-            $variables['error'] = 'Please use the configuration icon to select a Plesk server record '
-                . 'created on the TYPO3 root page (ID 0).';
+        $resolution = $this->pleskServerRecordService->resolveFromContext($context);
+        if (!$resolution->record instanceof Record) {
+            $variables['error'] = $resolution->error;
             return $variables;
         }
 
-        $pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid);
-        if (!$pleskServerRecord instanceof Record) {
-            $variables['error'] = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
-            return $variables;
-        }
-
-        return $this->loadLimits($variables, $pleskServerRecord);
+        return $this->loadLimits($variables, $resolution->record);
     }
 
     /**

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace StefanFroemken\PleskWidget\Service;
 
 use Doctrine\DBAL\Exception;
+use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -20,7 +21,9 @@ use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Domain\RecordFactory;
+use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 
 readonly class PleskServerRecordService
 {
@@ -29,10 +32,43 @@ readonly class PleskServerRecordService
     public function __construct(
         private RecordFactory $recordFactory,
         private ConnectionPool $connectionPool,
+        private LoggerInterface $logger,
     ) {}
 
+    public function createServerSettingDefinition(): SettingDefinition
+    {
+        return new SettingDefinition(
+            key: 'pleskServer',
+            type: 'int',
+            default: 0,
+            label: 'plesk_widget.widget:pleskServer',
+            description: 'plesk_widget.widget:pleskServer.description',
+            enum: $this->getPleskServerRecordsEnum(),
+        );
+    }
+
+    public function resolveFromContext(WidgetContext $context): PleskServerResolution
+    {
+        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
+        if ($pleskServerRecordUid === 0) {
+            return new PleskServerResolution(
+                error: 'Please use the configuration icon to select a Plesk server record '
+                    . 'created on the TYPO3 root page (ID 0).',
+            );
+        }
+
+        $pleskServerRecord = $this->getPleskServerRecord($pleskServerRecordUid);
+        if (!$pleskServerRecord instanceof Record) {
+            return new PleskServerResolution(
+                error: 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.',
+            );
+        }
+
+        return new PleskServerResolution(record: $pleskServerRecord);
+    }
+
     /**
-     * @return Record[]
+     * @return array<int, Record>
      */
     public function getPleskServerRecords(): array
     {
@@ -51,17 +87,21 @@ readonly class PleskServerRecordService
                     continue;
                 }
 
-                $pleskServerRecords[$pleskServer['uid']] = $this->recordFactory->createFromDatabaseRow(
+                $pleskServerRecords[(int)$pleskServer['uid']] = $this->recordFactory->createFromDatabaseRow(
                     self::TABLE,
                     $pleskServer,
                 );
             }
         } catch (Exception $e) {
+            $this->logger->error('Failed to fetch Plesk server records: ' . $e->getMessage(), ['exception' => $e]);
         }
 
         return $pleskServerRecords;
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function getPleskServerRecordsEnum(): array
     {
         $pleskServerRecords = $this->getPleskServerRecords();
@@ -73,7 +113,7 @@ readonly class PleskServerRecordService
             0 => 'Please select a record',
         ];
         foreach ($pleskServerRecords as $pleskServerRecord) {
-            $optionsForEnum[$pleskServerRecord->getUid()] = $pleskServerRecord->get('title');
+            $optionsForEnum[$pleskServerRecord->getUid()] = (string)$pleskServerRecord->get('title');
         }
 
         return $optionsForEnum;
@@ -88,7 +128,7 @@ readonly class PleskServerRecordService
      * Return TYPO3 QueryBuilder incl. hidden restriction as we do not
      * want to show hidden records in dashboard widget configuration.
      */
-    protected function getQueryBuilder(): QueryBuilder
+    private function getQueryBuilder(): QueryBuilder
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $queryBuilder

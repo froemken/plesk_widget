@@ -13,10 +13,8 @@ namespace StefanFroemken\PleskWidget\Client;
 
 use PleskX\Api\Client;
 use Psr\Log\LoggerInterface;
-use StefanFroemken\PleskWidget\PasswordPolicy\Validator\PleskPasswordValidator;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherService;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherValue;
-use TYPO3\CMS\Core\Crypto\Cipher\KeyFactory;
+use StefanFroemken\PleskWidget\Service\PleskTokenCipherService;
+use StefanFroemken\PleskWidget\Validator\PleskHostValidator;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -24,8 +22,8 @@ readonly class PleskClientFactory
 {
     public function __construct(
         private LoggerInterface $logger,
-        private CipherService $cipherService,
-        private KeyFactory $keyFactory,
+        private PleskTokenCipherService $tokenCipherService,
+        private PleskHostValidator $hostValidator,
     ) {}
 
     /**
@@ -56,32 +54,13 @@ readonly class PleskClientFactory
             );
         }
 
-        return $this->resolveToken((string)$record->get('token'));
-    }
-
-    private function resolveToken(string $encryptedToken): string
-    {
-        if ($encryptedToken === '') {
-            return '';
-        }
-
-        try {
-            $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-            $cipherValue = CipherValue::fromSerialized($encryptedToken);
-
-            return $this->cipherService->decrypt($cipherValue, $secretKey);
-        } catch (\Exception $e) {
-            // If decryption fails, assume the token is still in plain text.
-            $this->logger->debug('Failed to decrypt Plesk token, falling back to raw value: ' . $e->getMessage());
-
-            return $encryptedToken;
-        }
+        return $this->tokenCipherService->decrypt((string)$record->get('token'));
     }
 
     private function validateRecord(Record $record): bool
     {
         $host = trim((string)$record->get('host'));
-        if (!$this->isValidHost($host)) {
+        if (!$this->hostValidator->isValid($host)) {
             $this->logger->error('Plesk host must be a valid hostname or public IP address');
             return false;
         }
@@ -97,18 +76,5 @@ readonly class PleskClientFactory
         }
 
         return true;
-    }
-
-    private function isValidHost(string $host): bool
-    {
-        if ($host === '' || strtolower($host) === 'localhost') {
-            return false;
-        }
-
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-        }
-
-        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
     }
 }

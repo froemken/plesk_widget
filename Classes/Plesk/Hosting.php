@@ -13,31 +13,44 @@ namespace StefanFroemken\PleskWidget\Plesk;
 
 use PleskX\Api\XmlResponse;
 
-class Hosting
+final readonly class Hosting
 {
-    private array $ipAddresses;
+    /** @var list<string> */
+    public array $ipAddresses;
 
-    private array $properties;
+    /** @var array<string, string> */
+    public array $properties;
 
     /**
-     * @param XmlResponse[] $xmlIpAddresses
-     * @param XmlResponse[] $xmlProperties
+     * @param iterable<XmlResponse> $xmlIpAddresses
+     * @param iterable<XmlResponse> $xmlProperties
      */
     public function __construct(iterable $xmlIpAddresses, iterable $xmlProperties)
     {
+        $ipAddresses = [];
         foreach ($xmlIpAddresses as $xmlIpAddress) {
-            $this->ipAddresses[] = (string)$xmlIpAddress;
+            $ipAddresses[] = (string)$xmlIpAddress;
         }
+        $this->ipAddresses = $ipAddresses;
+
+        $properties = [];
         foreach ($xmlProperties as $xmlProperty) {
-            $this->properties[(string)$xmlProperty->name] = (string)$xmlProperty->value;
+            $properties[(string)$xmlProperty->name] = (string)$xmlProperty->value;
         }
+        $this->properties = $properties;
     }
 
+    /**
+     * @return list<string>
+     */
     public function getIpAddresses(): array
     {
         return $this->ipAddresses;
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function getProperties(): array
     {
         return $this->properties;

@@ -75,7 +75,7 @@ final class PleskCredentialInputElement extends AbstractFormElement
             $attributes['maxlength'] = (string)$maxLength;
         }
 
-        if (!empty($config['placeholder']) && is_string($config['placeholder'])) {
+        if (is_string($config['placeholder'] ?? null) && trim($config['placeholder']) !== '') {
             $attributes['placeholder'] = trim($config['placeholder']);
         }
 

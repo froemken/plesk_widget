@@ -14,11 +14,11 @@ namespace StefanFroemken\PleskWidget\Hook;
 use GuzzleHttp\Exception\RequestException;
 use Psr\Log\LoggerInterface;
 use StefanFroemken\PleskWidget\PasswordPolicy\Validator\PleskPasswordValidator;
+use StefanFroemken\PleskWidget\Service\PleskTokenCipherService;
+use StefanFroemken\PleskWidget\Validator\PleskHostValidator;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\Environment;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherService;
-use TYPO3\CMS\Core\Crypto\Cipher\KeyFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
@@ -39,8 +39,8 @@ final readonly class DataHandlerHook
     private const TABLE = 'tx_pleskwidget_server';
 
     public function __construct(
-        private CipherService $cipherService,
-        private KeyFactory $keyFactory,
+        private PleskTokenCipherService $tokenCipherService,
+        private PleskHostValidator $hostValidator,
         private FlashMessageService $flashMessageService,
         private LanguageServiceFactory $languageServiceFactory,
         private TcaSchemaFactory $tcaSchemaFactory,
@@ -106,7 +106,7 @@ final readonly class DataHandlerHook
             return;
         }
 
-        $fieldArray['token'] = $this->encrypt($newToken);
+        $fieldArray['token'] = $this->tokenCipherService->encrypt($newToken);
     }
 
     /**
@@ -119,31 +119,13 @@ final readonly class DataHandlerHook
         string $password,
     ): ?string {
         [$host, $port, $verifySsl] = $this->resolveConnectionSettings($incomingFieldArray, $id);
-        if (!$this->isValidHost($host)) {
+        if (!$this->hostValidator->isValid($host)) {
             $this->enqueueErrorFlashMessage('Plesk host must be a valid hostname or public IP address.');
             return null;
         }
 
         try {
-            $url = sprintf('https://%s:%d/api/v2/auth/keys', $host, $port);
-            $response = $this->requestFactory->request($url, 'POST', [
-                'auth' => [$username, $password],
-                'headers' => [
-                    'Accept' => 'application/json',
-                    'Content-Type' => 'application/json',
-                ],
-                'body' => json_encode(['description' => 'TYPO3 plesk_widget'], JSON_THROW_ON_ERROR),
-                'verify' => $verifySsl,
-            ]);
-
-            /** @var array<string, mixed> $payload */
-            $payload = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-            $key = trim((string)($payload['key'] ?? ''));
-            if ($key === '') {
-                throw new \RuntimeException('Plesk REST API returned an empty key.', 1736610960);
-            }
-
-            return $key;
+            return $this->requestSecretKey($host, $port, $username, $password, $verifySsl);
         } catch (\Throwable $e) {
             $message = $this->formatSecretKeyErrorMessage($e);
             $this->logger->error($message, ['exception' => $e]);
@@ -151,6 +133,34 @@ final readonly class DataHandlerHook
 
             return null;
         }
+    }
+
+    private function requestSecretKey(
+        string $host,
+        int $port,
+        string $username,
+        string $password,
+        bool $verifySsl,
+    ): string {
+        $url = sprintf('https://%s:%d/api/v2/auth/keys', $host, $port);
+        $response = $this->requestFactory->request($url, 'POST', [
+            'auth' => [$username, $password],
+            'headers' => [
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ],
+            'body' => json_encode(['description' => 'TYPO3 plesk_widget'], JSON_THROW_ON_ERROR),
+            'verify' => $verifySsl,
+        ]);
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $key = trim((string)($payload['key'] ?? ''));
+        if ($key === '') {
+            throw new \RuntimeException('Plesk REST API returned an empty key.', 1736610960);
+        }
+
+        return $key;
     }
 
     private function formatSecretKeyErrorMessage(\Throwable $e): string
@@ -178,15 +188,7 @@ final readonly class DataHandlerHook
         $verifySsl = array_key_exists('verify_ssl', $incomingFieldArray) ? (bool)$incomingFieldArray['verify_ssl'] : null;
 
         if (($host === '' || $port === 0 || $verifySsl === null) && MathUtility::canBeInterpretedAsInteger($id)) {
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-            $queryBuilder->getRestrictions()->removeAll();
-            $record = $queryBuilder
-                ->select('host', 'port', 'verify_ssl')
-                ->from(self::TABLE)
-                ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter((int)$id, Connection::PARAM_INT)))
-                ->executeQuery()
-                ->fetchAssociative();
-
+            $record = $this->fetchExistingServerRow((int)$id);
             if (is_array($record)) {
                 $host = $host !== '' ? $host : trim((string)($record['host'] ?? ''));
                 $port = $port > 0 ? $port : (int)($record['port'] ?? 0);
@@ -197,17 +199,20 @@ final readonly class DataHandlerHook
         return [$host, $port > 0 ? $port : 8443, $verifySsl ?? true];
     }
 
-    private function isValidHost(string $host): bool
+    /**
+     * @return array<string, mixed>|false
+     */
+    private function fetchExistingServerRow(int $uid): array|false
     {
-        if ($host === '' || strtolower($host) === 'localhost') {
-            return false;
-        }
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $queryBuilder->getRestrictions()->removeAll();
 
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-        }
-
-        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+        return $queryBuilder
+            ->select('host', 'port', 'verify_ssl')
+            ->from(self::TABLE)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchAssociative();
     }
 
     /**
@@ -235,13 +240,6 @@ final readonly class DataHandlerHook
         );
 
         return false;
-    }
-
-    private function encrypt(string $token): string
-    {
-        $key = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-
-        return (string)$this->cipherService->encrypt($token, $key);
     }
 
     private function enqueueErrorFlashMessage(string $message): void

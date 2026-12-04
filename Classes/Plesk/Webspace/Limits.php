@@ -11,21 +11,20 @@ declare(strict_types=1);
 
 namespace StefanFroemken\PleskWidget\Plesk\Webspace;
 
-class Limits extends \PleskX\Api\AbstractStruct
+final readonly class Limits
 {
-    /** @var string */
-    public $overuse;
+    public string $overuse;
 
-    /** @var array */
-    public $limits;
+    /** @var array<string, Limit> */
+    public array $limits;
 
-    public function __construct($apiResponse)
+    public function __construct(\SimpleXMLElement $apiResponse)
     {
-        $this->initScalarProperties($apiResponse, ['overuse']);
-        $this->limits = [];
-
-        foreach ($apiResponse->limit as $limit) {
-            $this->limits[(string)$limit->name] = new Limit($limit);
+        $this->overuse = (string)($apiResponse->overuse ?? '');
+        $limits = [];
+        foreach ($apiResponse->limit ?? [] as $limit) {
+            $limits[(string)$limit->name] = new Limit($limit);
         }
+        $this->limits = $limits;
     }
 }

@@ -23,7 +23,7 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-readonly class DatabaseWidget implements WidgetRendererInterface
+final readonly class DatabaseWidget implements WidgetRendererInterface
 {
     public function __construct(
         private WidgetConfigurationInterface $configuration,

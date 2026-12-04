@@ -19,7 +19,6 @@ use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\Provider\ButtonProvider;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -27,7 +26,7 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-readonly class ServerWidget implements WidgetRendererInterface
+final readonly class ServerWidget implements WidgetRendererInterface
 {
     // External endpoint used to determine the public IP address of the server.
     private const EXTERNAL_IP_URL = 'https://ipecho.net/plain';
@@ -43,45 +42,14 @@ readonly class ServerWidget implements WidgetRendererInterface
     public function getSettingsDefinitions(): array
     {
         return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
+            $this->pleskServerRecordService->createServerSettingDefinition(),
         ];
     }
 
     public function renderWidget(WidgetContext $context): WidgetResult
     {
         $view = $this->backendViewFactory->create($context->request);
-
-        $variables = [
-            'configuration' => $context->configuration,
-            'error' => '',
-        ];
-
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-
-        if ($pleskServerRecordUid === 0) {
-            $variables['error'] = 'Please use the configuration icon to select a Plesk server record '
-                . 'created on the TYPO3 root page (ID 0).';
-        } elseif (
-            ($pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid))
-            && !$pleskServerRecord instanceof Record
-        ) {
-            $variables['error'] = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
-        } else {
-            try {
-                $variables = array_merge($variables, $this->loadWidgetData($pleskServerRecord));
-            } catch (ExtensionSettingException $extensionSettingException) {
-                $variables['error'] = $extensionSettingException->getMessage();
-            }
-        }
-
-        $view->assignMultiple($variables);
+        $view->assignMultiple($this->resolveWidgetVariables($context));
 
         return new WidgetResult(
             content: $view->render('Widget/Server'),
@@ -90,6 +58,34 @@ readonly class ServerWidget implements WidgetRendererInterface
         );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveWidgetVariables(WidgetContext $context): array
+    {
+        $variables = [
+            'configuration' => $context->configuration,
+            'error' => '',
+        ];
+
+        $resolution = $this->pleskServerRecordService->resolveFromContext($context);
+        if (!$resolution->record instanceof Record) {
+            $variables['error'] = $resolution->error;
+            return $variables;
+        }
+
+        try {
+            return array_merge($variables, $this->loadWidgetData($resolution->record));
+        } catch (ExtensionSettingException $extensionSettingException) {
+            $variables['error'] = $extensionSettingException->getMessage();
+            return $variables;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     * @throws ExtensionSettingException
+     */
     private function loadWidgetData(Record $pleskServerRecord): array
     {
         $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
@@ -101,19 +97,21 @@ readonly class ServerWidget implements WidgetRendererInterface
             'externalIpAddress' => $externalIpAddress,
         ];
 
-        if ($this->getBackendUser()->isAdmin()) {
+        if ($this->getBackendUser()?->isAdmin()) {
             $data['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
         }
 
         return $data;
     }
 
-    private function getBackendUser(): BackendUserAuthentication
+    private function getBackendUser(): ?BackendUserAuthentication
     {
-        return $GLOBALS['BE_USER'];
+        return ($GLOBALS['BE_USER'] ?? null) instanceof BackendUserAuthentication
+            ? $GLOBALS['BE_USER']
+            : null;
     }
 
-    protected function getButtonProvider(
+    private function getButtonProvider(
         Client $pleskClient,
         Record $pleskServerRecord,
         string $externalIpAddress,

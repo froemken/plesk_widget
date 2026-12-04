@@ -10,6 +10,7 @@ services:
 
   dashboard.widget.plesk.webspace:
     class: 'StefanFroemken\PleskWidget\Widget\WebspaceWidget'
+    shared: false
     arguments:
       $dataProvider: '@StefanFroemken\PleskWidget\DataProvider\WebspaceDataProvider'
     tags:

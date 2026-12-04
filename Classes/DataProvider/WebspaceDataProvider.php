@@ -12,8 +12,11 @@ declare(strict_types=1);
 namespace StefanFroemken\PleskWidget\DataProvider;
 
 use PleskX\Api\Client;
+use PleskX\Api\Struct\Webspace\DiskUsage;
+use PleskX\Api\Struct\Webspace\GeneralInfo;
 use StefanFroemken\PleskWidget\Client\ExtensionSettingException;
 use StefanFroemken\PleskWidget\Client\PleskClientFactory;
+use StefanFroemken\PleskWidget\Plesk\Webspace\Limit;
 use StefanFroemken\PleskWidget\Plesk\Webspace\Limits;
 use StefanFroemken\PleskWidget\Widget\DisplayUnit;
 use TYPO3\CMS\Core\Domain\Record;
@@ -25,6 +28,9 @@ readonly class WebspaceDataProvider
         private PleskClientFactory $pleskClientFactory,
     ) {}
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getChartData(?Record $pleskServerRecord, WidgetContext $widgetContext): array
     {
         if (!$pleskServerRecord instanceof Record) {
@@ -33,7 +39,7 @@ readonly class WebspaceDataProvider
 
         try {
             $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
-        } catch (ExtensionSettingException $e) {
+        } catch (ExtensionSettingException) {
             return [];
         }
 
@@ -55,24 +61,26 @@ readonly class WebspaceDataProvider
                         4 => '#28A745',
                     ],
                     'border' => 0,
-                    'data' => $this->getWebSpaceStatus($pleskClient, $pleskServerRecord, $widgetContext),
+                    'data' => $this->getWebSpaceStatus($pleskClient, $widgetContext),
                 ],
             ],
         ];
     }
 
+    /**
+     * @return list<float>
+     */
     private function getWebSpaceStatus(
         Client $pleskClient,
-        Record $pleskServerRecord,
         WidgetContext $widgetContext,
     ): array {
-        $diskUsage = $this->getDiskUsage($pleskClient, $pleskServerRecord);
+        $diskUsage = $this->getDiskUsage($pleskClient);
 
-        if (!$diskUsage instanceof \PleskX\Api\Struct\Webspace\DiskUsage) {
+        if (!$diskUsage instanceof DiskUsage) {
             return [];
         }
 
-        $diskSpace = (int)$this->getLimit('disk_space', $pleskClient)->value;
+        $diskSpace = (int)($this->getLimit('disk_space', $pleskClient)?->value ?? 0);
         $httpdocs = $diskUsage->httpdocs + $diskUsage->httpsdocs;
         $usedSpace = $httpdocs + $diskUsage->dbases + $diskUsage->logs + $diskUsage->mailboxes;
         $freeSpace = $diskSpace > 0 ? max(0, $diskSpace - $usedSpace) : 0;
@@ -97,12 +105,12 @@ readonly class WebspaceDataProvider
         };
     }
 
-    private function getLimit(string $limit, Client $pleskClient): \StefanFroemken\PleskWidget\Plesk\Webspace\Limit
+    private function getLimit(string $limit, Client $pleskClient): ?Limit
     {
-        return $this->getLimits($pleskClient)->limits[$limit];
+        return $this->getLimits($pleskClient)?->limits[$limit] ?? null;
     }
 
-    private function getLimits(Client $pleskClient): \StefanFroemken\PleskWidget\Plesk\Webspace\Limits
+    private function getLimits(Client $pleskClient): ?Limits
     {
         $packet = $pleskClient->getPacket();
         $getTag = $packet->addChild('webspace')->addChild('get');
@@ -110,34 +118,32 @@ readonly class WebspaceDataProvider
         $getTag->addChild('dataset')->addChild('limits');
         $response = $pleskClient->request($packet, Client::RESPONSE_FULL);
 
-        $items = [];
-        foreach ($response->xpath('//result') as $xmlResult) {
-            $items[] = new Limits($xmlResult->data->limits);
+        $results = $response->xpath('//result') ?: [];
+        foreach ($results as $xmlResult) {
+            if (isset($xmlResult->data->limits)) {
+                return new Limits($xmlResult->data->limits);
+            }
         }
-        return $items[0];
+
+        return null;
     }
 
-    private function getDiskUsage(
-        Client $pleskClient,
-        Record $pleskServerRecord,
-    ): ?\PleskX\Api\Struct\Webspace\DiskUsage {
+    private function getDiskUsage(Client $pleskClient): ?DiskUsage
+    {
         $webspace = $this->getFirstAvailableWebspace($pleskClient);
 
-        if ($webspace instanceof \PleskX\Api\Struct\Webspace\GeneralInfo) {
+        if ($webspace instanceof GeneralInfo) {
             return $pleskClient->webspace()->getDiskUsage('id', $webspace->id);
         }
 
         return null;
     }
 
-    private function getFirstAvailableWebspace(Client $pleskClient): ?\PleskX\Api\Struct\Webspace\GeneralInfo
+    private function getFirstAvailableWebspace(Client $pleskClient): ?GeneralInfo
     {
         $webspaces = $pleskClient->webspace()->getAll();
+        $firstAvailableWebspace = reset($webspaces);
 
-        reset($webspaces);
-
-        $firstAvailableWebspace = current($webspaces);
-
-        return $firstAvailableWebspace ?: null;
+        return $firstAvailableWebspace instanceof GeneralInfo ? $firstAvailableWebspace : null;
     }
 }
