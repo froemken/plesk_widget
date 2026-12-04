@@ -33,6 +33,22 @@ readonly class PleskClientFactory
      */
     public function create(Record $record): Client
     {
+        $apiKey = $this->getApiKey($record);
+
+        $pleskClient = new Client(
+            $record->get('host'),
+            (int)$record->get('port'),
+        );
+        $pleskClient->setSecretKey($apiKey);
+
+        return $pleskClient;
+    }
+
+    /**
+     * @throws ExtensionSettingException
+     */
+    public function getApiKey(Record $record): string
+    {
         if ($this->validateRecord($record) === false) {
             throw new ExtensionSettingException(
                 'Incomplete plesk widget extension settings. See logs for more details',
@@ -40,15 +56,7 @@ readonly class PleskClientFactory
             );
         }
 
-        $pleskClient = new Client(
-            $record->get('host'),
-            (int)$record->get('port'),
-        );
-        $pleskClient->setSecretKey(
-            $this->resolveToken((string)$record->get('token')),
-        );
-
-        return $pleskClient;
+        return $this->resolveToken((string)$record->get('token'));
     }
 
     private function resolveToken(string $encryptedToken): string
