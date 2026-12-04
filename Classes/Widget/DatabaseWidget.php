@@ -15,13 +15,9 @@ use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
-use StefanFroemken\PleskWidget\Client\PleskClientFactory;
-use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
@@ -32,23 +28,12 @@ readonly class DatabaseWidget implements WidgetRendererInterface
     public function __construct(
         private WidgetConfigurationInterface $configuration,
         private BackendViewFactory $backendViewFactory,
-        private PleskServerRecordService $pleskServerRecordService,
-        private PleskClientFactory $pleskClientFactory,
         private ConnectionPool $connectionPool,
     ) {}
 
     public function getSettingsDefinitions(): array
     {
-        return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
-        ];
+        return [];
     }
 
     public function renderWidget(WidgetContext $context): WidgetResult
@@ -81,12 +66,10 @@ readonly class DatabaseWidget implements WidgetRendererInterface
         ];
 
         if ($isMySqlCompatible) {
-            $variables = array_merge($variables, $this->resolveMySqlMetrics($connection));
+            return array_merge($variables, $this->resolveMySqlMetrics($connection));
         }
 
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-
-        return array_merge($variables, $this->resolvePleskDatabaseInfo($pleskServerRecordUid, $dbName));
+        return $variables;
     }
 
     /**
@@ -135,33 +118,6 @@ readonly class DatabaseWidget implements WidgetRendererInterface
         }
 
         return basename(str_replace('\\', '/', $platform::class));
-    }
-
-    /**
-     * @return array<string, int|string>
-     */
-    private function resolvePleskDatabaseInfo(int $pleskServerRecordUid, string $dbName): array
-    {
-        if ($pleskServerRecordUid <= 0 || $dbName === '') {
-            return [];
-        }
-
-        try {
-            $pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid);
-            if (!$pleskServerRecord instanceof Record) {
-                return [];
-            }
-
-            $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
-            $databaseInfo = $pleskClient->database()->get('name', $dbName);
-
-            return [
-                'pleskDbId' => $databaseInfo->id,
-                'pleskDbType' => $databaseInfo->type,
-            ];
-        } catch (\Throwable) {
-            return [];
-        }
     }
 
     private function formatBytes(int $bytes): string
