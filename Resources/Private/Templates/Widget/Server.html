@@ -32,14 +32,6 @@
                         <span class="badge badge-default font-monospace text-wrap text-break text-end mw-100">{externalIpAddress}</span>
                     </li>
                 </f:if>
-                <f:if condition="{certificateName}">
-                    <li class="list-group-item px-0 py-2 bg-transparent">
-                        <div class="text-body-secondary mb-1">SSL Certificate</div>
-                        <div class="font-monospace text-break text-body-secondary" title="{certificateName}">
-                            {certificateName}
-                        </div>
-                    </li>
-                </f:if>
             </ul>
         </f:else>
     </f:if>

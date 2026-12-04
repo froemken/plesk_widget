@@ -16,7 +16,6 @@ use StefanFroemken\PleskWidget\Client\ExtensionSettingException;
 use StefanFroemken\PleskWidget\Client\PleskClientFactory;
 use StefanFroemken\PleskWidget\DataProvider\ServerDataProvider;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
-use StefanFroemken\PleskWidget\Service\PleskSiteService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Domain\Record;
@@ -39,7 +38,6 @@ readonly class ServerWidget implements WidgetRendererInterface
         private PleskServerRecordService $pleskServerRecordService,
         private ServerDataProvider $dataProvider,
         private PleskClientFactory $pleskClientFactory,
-        private PleskSiteService $pleskSiteService,
     ) {}
 
     public function getSettingsDefinitions(): array
@@ -105,15 +103,6 @@ readonly class ServerWidget implements WidgetRendererInterface
 
         if ($this->getBackendUser()->isAdmin()) {
             $data['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
-        }
-
-        $domain = (string)$pleskServerRecord->get('domain');
-        if ($domain !== '') {
-            $hosting = $this->pleskSiteService->getSiteByName($domain, $pleskClient)?->getHosting();
-            $certificateName = (string)($hosting?->getProperties()['certificate_name'] ?? '');
-            if ($certificateName !== '') {
-                $data['certificateName'] = $certificateName;
-            }
         }
 
         return $data;
