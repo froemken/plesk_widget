@@ -98,6 +98,7 @@ readonly class ServerWidget implements WidgetRendererInterface
         $externalIpAddress = $this->getExternalIpAddress();
 
         $data = [
+            'pleskHost' => $pleskClient->getHost() . ':' . $pleskClient->getPort(),
             'customer' => $this->dataProvider->getCustomer($pleskClient),
             'externalIpAddress' => $externalIpAddress,
         ];
@@ -108,10 +109,10 @@ readonly class ServerWidget implements WidgetRendererInterface
 
         $domain = (string)$pleskServerRecord->get('domain');
         if ($domain !== '') {
-            $site = $this->pleskSiteService->getSiteByName($domain, $pleskClient);
-            $ipAddresses = $site?->getHosting()?->getIpAddresses();
-            if ($ipAddresses !== null && $ipAddresses !== []) {
-                $data['ipAddresses'] = $ipAddresses;
+            $hosting = $this->pleskSiteService->getSiteByName($domain, $pleskClient)?->getHosting();
+            $certificateName = (string)($hosting?->getProperties()['certificate_name'] ?? '');
+            if ($certificateName !== '') {
+                $data['certificateName'] = $certificateName;
             }
         }
 
