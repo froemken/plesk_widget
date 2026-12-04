@@ -19,18 +19,25 @@ Plesk-hosted websites. It can also serve as a monitoring tool for Plesk
 parameters, even if the TYPO3 installation itself is not hosted on
 a Plesk server.
 
-The extension delivers some widgets for TYPO3 DashBoard to show various
-information from your website which is hosted on a plesk system.
+The extension delivers seven widgets for the TYPO3 dashboard to display server,
+domain, and database metrics:
 
-*   Show current disk usage (%, MB or GB)
-*   Show owner
-*   Show some PHP information
-*   Show internal/external IP addresses
-*   Button to Plesk (auto-login). On failure, button will link to plesk
-    login screen. After successful authorization with the configured username
-    and password, the extension can generate an auto-login link via the
-    Plesk API, allowing the user to be directly logged into their
-    Plesk panel in the browser.
+*   **Plesk Webspace**: Shows current disk usage in %, MB, or GB.
+*   **Plesk Server Information**: Shows the server owner, internal and external
+    IP addresses, and an auto-login button to the Plesk panel. On failure, the
+    button links to the Plesk login screen. After authentication with the
+    encrypted Plesk API Secret Key (`token`), the extension generates an
+    auto-login link via the Plesk API.
+*   **Plesk PHP Settings**: Shows PHP configuration values for the configured
+    domain.
+*   **Plesk Subscription Limits**: Shows subscription limits and current usage.
+*   **Plesk SSL Certificate**: Shows live TLS certificate status and expiration
+    date for the configured domain.
+*   **Plesk Domain Error Logs**: Shows recent domain error log entries from the
+    Plesk REST API.
+*   **Plesk Database**: Shows the active TYPO3 database size, table count, and
+    server version read directly from TYPO3's `ConnectionPool` without
+    requiring a Plesk server connection.
 
 ..  _requirements:
 

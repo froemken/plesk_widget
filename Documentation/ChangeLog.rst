@@ -9,8 +9,20 @@ ChangeLog
 **Version 5.0.0**
 
 *   [!!!][FEATURE] Switch Plesk API authentication to encrypted Secret Key token
-*   [FEATURE] Add UpgradeWizard to migrate existing credentials to token
-*   [DOCS] Document Plesk Obsidian 18.0.79+ REST API requirement and upgrade order
+*   [FEATURE] Add `MigrateCredentialsToTokenUpgradeWizard` to migrate existing
+    credentials to token
+*   [SECURITY] Add `verify_ssl` option and harden host and domain validation
+*   [FEATURE] Add `Plesk Subscription Limits`, `Plesk SSL Certificate`,
+    `Plesk Domain Error Logs`, and `Plesk Database` widgets
+*   [FEATURE] Add `Plesk` widget group and `Plesk` dashboard preset
+*   [TASK] Update widget designs and documentation
+
+**Version 4.0.0**
+
+*   [!!!][TASK] Add TYPO3 v14 compatibility and drop TYPO3 v12 and v13 support
+*   [!!!][FEATURE] Replace global extension configuration with `Plesk Server`
+    records
+*   [TASK] Update `plesk/api-php-lib` to version 2.2.1
 
 **Version 3.0.1**
 

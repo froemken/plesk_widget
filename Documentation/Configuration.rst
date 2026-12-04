@@ -6,7 +6,9 @@
 Configuration
 =============
 
-Configuring Plesk Server Access
+..  _configuration-plesk-server:
+
+Configuring Plesk server access
 ===============================
 
 The `plesk_widget` extension uses dedicated records to store Plesk server
@@ -51,6 +53,16 @@ To configure a Plesk server:
         Enter the port of your Plesk system.
 
         **Example**: 8443
+
+    ..  confval:: verify_ssl
+        :name: configuration-verify-ssl
+        :type: bool
+        :default: true
+        :Required: false
+
+        Enables TLS certificate verification for Plesk REST API requests.
+        Disable this option only when connecting to a Plesk server that uses
+        a self-signed certificate.
 
     ..  confval:: username
         :name: configuration-username
@@ -99,22 +111,28 @@ To configure a Plesk server:
         :type: string
         :Required: false
 
-        If you want to use the dashboard widget that displays PHP settings, you must
-        set this value to the exact domain name as it is registered in your customer
-        account of the Plesk server.
+        The exact domain name registered in your Plesk customer account. This
+        setting is used by `Plesk PHP Settings`, `Plesk SSL Certificate`, and
+        `Plesk Domain Error Logs`.
 
         **Example**: 124.example.com
 
-Configuring Dashboard Widgets
+..  _configuration-widgets:
+
+Configuring dashboard widgets
 =============================
 
-When adding or editing a `plesk_widget` dashboard widget, you will be prompted
-to select one of your configured Plesk Server records.
+When adding or editing `Plesk Webspace`, `Plesk Server Information`,
+`Plesk PHP Settings`, `Plesk Subscription Limits`, `Plesk SSL Certificate`, or
+`Plesk Domain Error Logs`, select one of your configured `Plesk Server` records
+in the `pleskServer` setting. `Plesk Database` requires no `pleskServer`
+setting because it reads metrics directly from the active TYPO3 database.
 
-Additionally, for widgets displaying disk usage, you can now specify the
-display format directly within the widget's settings:
+For `Plesk Webspace`, you can specify the display format in the widget's
+settings:
 
-*   **Disk Usage Type:** Choose whether to display disk usage in percent (%),
-    MegaByte (MB), or GigaByte (GB). This setting is specific to each widget.
+*   **Unit** (`unit`): Choose whether to display disk usage in percentage
+    (`%`), MegaByte (`mb`), or GigaByte (`gb`). This setting is specific to each
+    widget.
 
-    **Example**: MB
+    **Example**: `mb`
