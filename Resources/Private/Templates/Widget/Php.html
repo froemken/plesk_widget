@@ -6,29 +6,48 @@
 
 <f:section name="main">
     <f:if condition="{error}">
-        <f:then>{error}</f:then>
+        <f:then>
+            <div class="alert alert-warning mb-0" role="alert">
+                {error}
+            </div>
+        </f:then>
         <f:else>
-            <h2>{domain}</h2>
-            <dl>
-                <dt>max_execution_time</dt>
-                <dd>{hosting.properties.max_execution_time}</dd>
-            </dl>
-            <dl>
-                <dt>open_basedir</dt>
-                <dd>{hosting.properties.open_basedir}</dd>
-            </dl>
-            <dl>
-                <dt>memory_limit</dt>
-                <dd>{hosting.properties.memory_limit}</dd>
-            </dl>
-            <dl>
-                <dt>post_max_size</dt>
-                <dd>{hosting.properties.post_max_size}</dd>
-            </dl>
-            <dl>
-                <dt>upload_max_filesize</dt>
-                <dd>{hosting.properties.upload_max_filesize}</dd>
-            </dl>
+            <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <span class="small text-body-secondary flex-shrink-0">Domain</span>
+                <span class="fw-semibold text-truncate" title="{domain}">{domain}</span>
+            </div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">php_handler_id</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.php_handler_id}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">max_execution_time</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.max_execution_time}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">max_input_vars</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.max_input_vars}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">memory_limit</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.memory_limit}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">post_max_size</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.post_max_size}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary">upload_max_filesize</span>
+                    <span class="badge badge-default font-monospace text-nowrap">{hosting.properties.upload_max_filesize}</span>
+                </li>
+                <li class="list-group-item px-0 py-2 bg-transparent">
+                    <div class="text-body-secondary mb-1">open_basedir</div>
+                    <div class="font-monospace text-break text-body-secondary">
+                        <f:if condition="{hosting.properties.open_basedir}" then="{hosting.properties.open_basedir}" else="-" />
+                    </div>
+                </li>
+            </ul>
         </f:else>
     </f:if>
 </f:section>
