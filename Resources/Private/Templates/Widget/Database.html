@@ -1,0 +1,58 @@
+<html lang="en"
+      xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+
+<f:layout name="Widget/Widget" />
+
+<f:section name="main">
+    <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+        <span class="small text-body-secondary flex-shrink-0">Database</span>
+        <span class="fw-semibold text-truncate" title="{dbName}">{dbName}</span>
+    </div>
+    <ul class="list-group list-group-flush small">
+        <f:if condition="{version}">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Version</span>
+                <span class="badge badge-default font-monospace text-nowrap">{version}</span>
+            </li>
+        </f:if>
+        <f:if condition="{isMySqlCompatible}">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Tables</span>
+                <span class="badge badge-default font-monospace text-nowrap">{tableCount}</span>
+            </li>
+        </f:if>
+        <f:if condition="{dataSize}">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Data Size</span>
+                <span class="badge badge-default font-monospace text-nowrap">{dataSize}</span>
+            </li>
+        </f:if>
+        <f:if condition="{indexSize}">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Index Size</span>
+                <span class="badge badge-default font-monospace text-nowrap">{indexSize}</span>
+            </li>
+        </f:if>
+        <f:if condition="{totalSize}">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Total Size</span>
+                <span class="badge badge-default font-monospace text-nowrap">{totalSize}</span>
+            </li>
+        </f:if>
+        <f:if condition="{pleskDbId} > 0">
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                <span class="text-body-secondary flex-shrink-0">Plesk DB ID</span>
+                <span class="badge badge-default font-monospace text-nowrap">{pleskDbId}<f:if condition="{pleskDbType}"> ({pleskDbType})</f:if></span>
+            </li>
+        </f:if>
+    </ul>
+    <f:if condition="!{isMySqlCompatible}">
+        <div class="alert alert-info mb-0 mt-2 small" role="alert">Data and index size statistics are only available for MySQL and MariaDB.</div>
+    </f:if>
+</f:section>
+
+<f:section name="footer">
+    <f:render partial="Widget/Button" arguments="{button: button}"/>
+</f:section>
+</html>

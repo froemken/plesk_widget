@@ -80,6 +80,17 @@ services:
         iconIdentifier: 'ext-plesk-widget-icon'
         height: 'medium'
 
+  dashboard.widget.plesk.database:
+    class: 'StefanFroemken\PleskWidget\Widget\DatabaseWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.database'
+        groupNames: 'systemInfo'
+        title: 'Plesk Database'
+        description: 'Show TYPO3 database size and version information'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
   StefanFroemken\PleskWidget\Service\PleskSiteService:
     arguments:
       $cache: '@cache.runtime'
