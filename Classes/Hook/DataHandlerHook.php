@@ -118,9 +118,9 @@ final readonly class DataHandlerHook
         string $username,
         string $password,
     ): ?string {
-        [$host, $port] = $this->resolveHostAndPort($incomingFieldArray, $id);
-        if ($host === '') {
-            $this->enqueueErrorFlashMessage('Plesk host must not be empty when generating a token.');
+        [$host, $port, $verifySsl] = $this->resolveConnectionSettings($incomingFieldArray, $id);
+        if (!$this->isValidHost($host)) {
+            $this->enqueueErrorFlashMessage('Plesk host must be a valid hostname or public IP address.');
             return null;
         }
 
@@ -133,7 +133,7 @@ final readonly class DataHandlerHook
                     'Content-Type' => 'application/json',
                 ],
                 'body' => json_encode(['description' => 'TYPO3 plesk_widget'], JSON_THROW_ON_ERROR),
-                'verify' => false,
+                'verify' => $verifySsl,
             ]);
 
             /** @var array<string, mixed> $payload */
@@ -169,18 +169,19 @@ final readonly class DataHandlerHook
 
     /**
      * @param array<string, mixed> $incomingFieldArray
-     * @return array{0: string, 1: int}
+     * @return array{0: string, 1: int, 2: bool}
      */
-    private function resolveHostAndPort(array $incomingFieldArray, int|string $id): array
+    private function resolveConnectionSettings(array $incomingFieldArray, int|string $id): array
     {
         $host = trim((string)($incomingFieldArray['host'] ?? ''));
         $port = (int)($incomingFieldArray['port'] ?? 0);
+        $verifySsl = array_key_exists('verify_ssl', $incomingFieldArray) ? (bool)$incomingFieldArray['verify_ssl'] : null;
 
-        if (($host === '' || $port === 0) && MathUtility::canBeInterpretedAsInteger($id)) {
+        if (($host === '' || $port === 0 || $verifySsl === null) && MathUtility::canBeInterpretedAsInteger($id)) {
             $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
             $queryBuilder->getRestrictions()->removeAll();
             $record = $queryBuilder
-                ->select('host', 'port')
+                ->select('host', 'port', 'verify_ssl')
                 ->from(self::TABLE)
                 ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter((int)$id, Connection::PARAM_INT)))
                 ->executeQuery()
@@ -189,10 +190,24 @@ final readonly class DataHandlerHook
             if (is_array($record)) {
                 $host = $host !== '' ? $host : trim((string)($record['host'] ?? ''));
                 $port = $port > 0 ? $port : (int)($record['port'] ?? 0);
+                $verifySsl ??= (bool)($record['verify_ssl'] ?? true);
             }
         }
 
-        return [$host, $port > 0 ? $port : 8443];
+        return [$host, $port > 0 ? $port : 8443, $verifySsl ?? true];
+    }
+
+    private function isValidHost(string $host): bool
+    {
+        if ($host === '' || strtolower($host) === 'localhost') {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
     }
 
     /**

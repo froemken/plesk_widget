@@ -80,8 +80,9 @@ readonly class PleskClientFactory
 
     private function validateRecord(Record $record): bool
     {
-        if ($record->get('host') === '') {
-            $this->logger->error('Plesk host must not be empty');
+        $host = trim((string)$record->get('host'));
+        if (!$this->isValidHost($host)) {
+            $this->logger->error('Plesk host must be a valid hostname or public IP address');
             return false;
         }
 
@@ -96,5 +97,18 @@ readonly class PleskClientFactory
         }
 
         return true;
+    }
+
+    private function isValidHost(string $host): bool
+    {
+        if ($host === '' || strtolower($host) === 'localhost') {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
     }
 }

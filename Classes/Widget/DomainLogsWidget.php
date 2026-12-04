@@ -101,12 +101,18 @@ readonly class DomainLogsWidget implements WidgetRendererInterface
             return $variables;
         }
 
+        if (preg_match('/^[a-z0-9.-]+$/i', $domain) !== 1 || str_contains($domain, '..')) {
+            $variables['error'] = 'Invalid domain name configured on the Plesk server record.';
+            return $variables;
+        }
+
         try {
             $apiKey = $this->pleskClientFactory->getApiKey($pleskServerRecord);
+            $verifySsl = (bool)$pleskServerRecord->get('verify_ssl');
             $baseUrl = 'https://' . $pleskServerRecord->get('host') . ':' . (int)$pleskServerRecord->get('port');
-            $domainInfo = $this->fetchDomainInfo($baseUrl, $domain, $apiKey);
+            $domainInfo = $this->fetchDomainInfo($baseUrl, $domain, $apiKey, $verifySsl);
             $variables['domain'] = $domain;
-            $variables['entries'] = $this->fetchErrorLogEntries($baseUrl, $domainInfo, $domain, $apiKey);
+            $variables['entries'] = $this->fetchErrorLogEntries($baseUrl, $domainInfo, $domain, $apiKey, $verifySsl);
         } catch (ExtensionSettingException|\RuntimeException $exception) {
             $variables['error'] = $exception->getMessage();
         }
@@ -117,10 +123,10 @@ readonly class DomainLogsWidget implements WidgetRendererInterface
     /**
      * @return array{id: int, wwwRoot: string}
      */
-    private function fetchDomainInfo(string $baseUrl, string $domain, string $apiKey): array
+    private function fetchDomainInfo(string $baseUrl, string $domain, string $apiKey, bool $verifySsl): array
     {
         $url = $baseUrl . '/api/v2/domains?' . http_build_query(['name' => $domain]);
-        $data = $this->requestJson($url, 'GET', $apiKey);
+        $data = $this->requestJson($url, 'GET', $apiKey, $verifySsl);
         $domainId = (int)($data[0]['id'] ?? 0);
         $wwwRoot = (string)($data[0]['www_root'] ?? '');
 
@@ -138,13 +144,14 @@ readonly class DomainLogsWidget implements WidgetRendererInterface
      * @param array{id: int, wwwRoot: string} $domainInfo
      * @return list<array<string, string>>
      */
-    private function fetchErrorLogEntries(string $baseUrl, array $domainInfo, string $domain, string $apiKey): array
+    private function fetchErrorLogEntries(string $baseUrl, array $domainInfo, string $domain, string $apiKey, bool $verifySsl): array
     {
         $logPath = $this->buildErrorLogPath($domainInfo['wwwRoot'], $domain);
         $data = $this->requestJson(
             $baseUrl . '/api/v2/domains/' . $domainInfo['id'] . '/exec',
             'POST',
             $apiKey,
+            $verifySsl,
             ['command' => ['tail', '-n', '5', $logPath]],
         );
 
@@ -174,14 +181,14 @@ readonly class DomainLogsWidget implements WidgetRendererInterface
      * @param array<string, mixed>|null $payload
      * @return array<int|string, mixed>
      */
-    private function requestJson(string $url, string $method, string $apiKey, ?array $payload = null): array
+    private function requestJson(string $url, string $method, string $apiKey, bool $verifySsl, ?array $payload = null): array
     {
         $options = [
             'headers' => [
                 'X-API-Key' => $apiKey,
                 'Accept' => 'application/json',
             ],
-            'verify' => false,
+            'verify' => $verifySsl,
             'timeout' => 15,
             'http_errors' => false,
         ];

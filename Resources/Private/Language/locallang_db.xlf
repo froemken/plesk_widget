@@ -64,6 +64,16 @@
         <source>The connection port for the Plesk server. The default port is 8443.</source>
       </segment>
     </unit>
+    <unit id="verify_ssl">
+      <segment state="final">
+        <source>Verify SSL certificate</source>
+      </segment>
+    </unit>
+    <unit id="verify_ssl.description">
+      <segment state="final">
+        <source>Verify the TLS certificate of the Plesk server for REST API requests. Disable only for self-signed certificates.</source>
+      </segment>
+    </unit>
     <unit id="username">
       <segment state="final">
         <source>Plesk username</source>

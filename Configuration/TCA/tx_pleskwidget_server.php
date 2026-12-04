@@ -43,7 +43,7 @@ return [
             'showitem' => 'title, hidden',
         ],
         'pleskServer' => [
-            'showitem' => 'host, port',
+            'showitem' => 'host, port, --linebreak--, verify_ssl',
         ],
         'pleskCredentials' => [
             'showitem' => 'username, password, --linebreak--, token',
@@ -89,6 +89,16 @@ return [
                 'max' => 5,
                 'default' => 8443,
                 'placeholder' => '8443',
+            ],
+        ],
+        'verify_ssl' => [
+            'exclude' => true,
+            'label' => 'plesk_widget.db:verify_ssl',
+            'description' => 'plesk_widget.db:verify_ssl.description',
+            'config' => [
+                'type' => 'check',
+                'renderType' => 'checkboxToggle',
+                'default' => 1,
             ],
         ],
         'username' => [
