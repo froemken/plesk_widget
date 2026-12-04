@@ -6,7 +6,11 @@
 
 <f:section name="main">
     <f:if condition="{error}">
-        <f:then>{error}</f:then>
+        <f:then>
+            <div class="alert alert-warning mb-0" role="alert">
+                {error}
+            </div>
+        </f:then>
         <f:else>
             <div class="widget-chart">
                 <canvas></canvas>

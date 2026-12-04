@@ -17,7 +17,6 @@ use StefanFroemken\PleskWidget\Client\PleskClientFactory;
 use StefanFroemken\PleskWidget\Plesk\Webspace\Limits;
 use StefanFroemken\PleskWidget\Widget\DisplayUnit;
 use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Dashboard\WidgetApi;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 
 readonly class WebspaceDataProvider
@@ -43,11 +42,18 @@ readonly class WebspaceDataProvider
                 0 => 'HTTP',
                 1 => 'Database',
                 2 => 'Logs',
-                3 => 'Free',
+                3 => 'Mailboxes',
+                4 => 'Free',
             ],
             'datasets' => [
                 [
-                    'backgroundColor' => WidgetApi::getDefaultChartColors(),
+                    'backgroundColor' => [
+                        0 => '#FF8700',
+                        1 => '#6F42C1',
+                        2 => '#1D70B8',
+                        3 => '#17A2B8',
+                        4 => '#28A745',
+                    ],
                     'border' => 0,
                     'data' => $this->getWebSpaceStatus($pleskClient, $pleskServerRecord, $widgetContext),
                 ],
@@ -68,14 +74,15 @@ readonly class WebspaceDataProvider
 
         $diskSpace = (int)$this->getLimit('disk_space', $pleskClient)->value;
         $httpdocs = $diskUsage->httpdocs + $diskUsage->httpsdocs;
-        $usedSpace = $httpdocs + $diskUsage->dbases + $diskUsage->logs;
-        $freeSpace = max(0, $diskSpace - $usedSpace);
+        $usedSpace = $httpdocs + $diskUsage->dbases + $diskUsage->logs + $diskUsage->mailboxes;
+        $freeSpace = $diskSpace > 0 ? max(0, $diskSpace - $usedSpace) : 0;
 
         return [
             0 => $this->calcDiskUsage($httpdocs, $diskSpace, $widgetContext),
             1 => $this->calcDiskUsage($diskUsage->dbases, $diskSpace, $widgetContext),
             2 => $this->calcDiskUsage($diskUsage->logs, $diskSpace, $widgetContext),
-            3 => $this->calcDiskUsage($freeSpace, $diskSpace, $widgetContext),
+            3 => $this->calcDiskUsage($diskUsage->mailboxes, $diskSpace, $widgetContext),
+            4 => $this->calcDiskUsage($freeSpace, $diskSpace, $widgetContext),
         ];
     }
 
@@ -84,9 +91,9 @@ readonly class WebspaceDataProvider
         $displayUnit = DisplayUnit::tryFrom((string)$widgetContext->settings->get('unit')) ?? DisplayUnit::Percentage;
 
         return match ($displayUnit) {
-            DisplayUnit::Percentage => $total > 0 ? round(100 / $total * $part, 4) : (float)$part,
-            DisplayUnit::MegaByte => round($part / 1024 / 1024, 4),
-            DisplayUnit::GigaByte => round($part / 1024 / 1024 / 1024, 4),
+            DisplayUnit::Percentage => $total > 0 ? round(100 / $total * $part, 2) : 0.0,
+            DisplayUnit::MegaByte => round($part / 1024 / 1024, 2),
+            DisplayUnit::GigaByte => round($part / 1024 / 1024 / 1024, 2),
         };
     }
 
