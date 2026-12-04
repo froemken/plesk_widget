@@ -44,31 +44,29 @@ readonly class PleskClientFactory
             $record->get('host'),
             (int)$record->get('port'),
         );
-        $pleskClient->setCredentials(
-            $record->get('username'),
-            $this->resolvePassword((string)$record->get('password')),
+        $pleskClient->setSecretKey(
+            $this->resolveToken((string)$record->get('token')),
         );
 
         return $pleskClient;
     }
 
-    private function resolvePassword(string $encryptedPassword): string
+    private function resolveToken(string $encryptedToken): string
     {
-        if ($encryptedPassword === '') {
+        if ($encryptedToken === '') {
             return '';
         }
 
         try {
             $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-            $cipherValue = CipherValue::fromSerialized($encryptedPassword);
+            $cipherValue = CipherValue::fromSerialized($encryptedToken);
 
             return $this->cipherService->decrypt($cipherValue, $secretKey);
         } catch (\Exception $e) {
-            // If decryption fails, assume the password is still in plain text
-            // (e.g. for records created before this feature was introduced).
-            $this->logger->debug('Failed to decrypt Plesk password, falling back to raw value: ' . $e->getMessage());
+            // If decryption fails, assume the token is still in plain text.
+            $this->logger->debug('Failed to decrypt Plesk token, falling back to raw value: ' . $e->getMessage());
 
-            return $encryptedPassword;
+            return $encryptedToken;
         }
     }
 
@@ -84,13 +82,8 @@ readonly class PleskClientFactory
             return false;
         }
 
-        if ($record->get('username') === '') {
-            $this->logger->error('Plesk username must not be empty');
-            return false;
-        }
-
-        if ($record->get('password') === '') {
-            $this->logger->error('Plesk password must not be empty');
+        if ($record->get('token') === '') {
+            $this->logger->error('Plesk token must not be empty');
             return false;
         }
 

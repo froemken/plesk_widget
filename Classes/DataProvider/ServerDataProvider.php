@@ -38,7 +38,7 @@ class ServerDataProvider
                 $pleskClient->getHost(),
                 $pleskClient->getPort(),
                 $pleskClient->server()->createSession(
-                    $pleskServerRecord->get('username'),
+                    $this->getCustomer($pleskClient)->login,
                     $externalIpAddress,
                 ),
                 '/smb/web/view',

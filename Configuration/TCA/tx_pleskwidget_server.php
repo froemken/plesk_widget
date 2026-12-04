@@ -46,7 +46,7 @@ return [
             'showitem' => 'host, port',
         ],
         'pleskCredentials' => [
-            'showitem' => 'username, password',
+            'showitem' => 'username, password, --linebreak--, token',
         ],
         'domain' => [
             'showitem' => 'domain',
@@ -96,9 +96,12 @@ return [
             'label' => 'plesk_widget.db:username',
             'description' => 'plesk_widget.db:username.description',
             'config' => [
-                'type' => 'input',
-                'required' => true,
+                'type' => 'user',
+                'renderType' => 'pleskCredentialInput',
                 'max' => 255,
+                'parameters' => [
+                    'isPassword' => false,
+                ],
             ],
         ],
         'password' => [
@@ -106,9 +109,21 @@ return [
             'label' => 'plesk_widget.db:password',
             'description' => 'plesk_widget.db:password.description',
             'config' => [
+                'type' => 'user',
+                'renderType' => 'pleskCredentialInput',
+                'max' => 255,
+                'parameters' => [
+                    'isPassword' => true,
+                ],
+            ],
+        ],
+        'token' => [
+            'exclude' => true,
+            'label' => 'plesk_widget.db:token',
+            'description' => 'plesk_widget.db:token.description',
+            'config' => [
                 'type' => 'password',
                 'hashed' => false,
-                'required' => true,
                 // This field stores encrypted data using TYPO3's CipherService (XChaCha20-Poly1305).
                 // The 'plesk-widget' passwordPolicy (defined in ext_localconf.php) is applied via the
                 // DataHandlerHook (processDatamap_preProcessFieldArray) and limits the plaintext input
