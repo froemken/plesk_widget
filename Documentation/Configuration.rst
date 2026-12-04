@@ -55,19 +55,44 @@ To configure a Plesk server:
     ..  confval:: username
         :name: configuration-username
         :type: string
-        :Required: true
+        :Required: false
 
-        Set the username of your customer account on the Plesk system.
+        Non-persistent field (`renderType => 'pleskCredentialInput'`). When both
+        `username` and `password` are provided on save, `DataHandlerHook`
+        connects to the Plesk server, requests a Secret Key via the Plesk REST
+        API (`POST /api/v2/auth/keys`), and
+        stores it encrypted in `token`. Neither `username` nor `password` is
+        stored in the database. If both fields are left empty, a manually
+        entered or existing `token` is preserved.
 
-        **Example**: max.mustermann
+        **Example**: plesk-user
 
     ..  confval:: password
         :name: configuration-password
         :type: string
-        :Required: true
+        :Required: false
 
-        Set the password of your customer account on the Plesk system. This password
-        is stored encrypted.
+        Non-persistent password field (`renderType => 'pleskCredentialInput'`).
+        Used once together with `username` to request a Plesk API Secret Key
+        (`token`) when saving the record, and never stored in the database. If
+        left empty, a manually entered or existing `token` is preserved.
+
+    ..  confval:: token
+        :name: configuration-token
+        :type: string
+        :Required: false
+
+        The Plesk API Secret Key used for authentication. Automatically
+        generated when `username` and `password` are provided on save, or
+        entered manually (maximum 64 characters). The value is encrypted using
+        TYPO3's `CipherService` (XChaCha20-Poly1305) before database storage.
+
+        ..  note::
+
+            Plesk binds a generated Secret Key to the outgoing IP address of
+            the server that created it. Sharing a token across servers or
+            reusing a production server's token on a development or DDEV
+            system might not work if the outgoing IP address differs.
 
     ..  confval:: domain
         :name: configuration-domain

@@ -32,6 +32,22 @@ information from your website which is hosted on a plesk system.
     Plesk API, allowing the user to be directly logged into their
     Plesk panel in the browser.
 
+..  _requirements:
+
+Requirements
+============
+
+..  important::
+
+    Automatic Secret Key generation via `username` and `password`
+    (`POST /api/v2/auth/keys`) requires **Plesk Obsidian 18.0.79 or newer**
+    and the *Ability to use REST API* permission enabled for the customer
+    account.
+
+    If the Plesk server runs an older version or the REST API permission is
+    disabled, request an API token from your hosting provider and enter it
+    manually into the `token` field.
+
 ..  _screenshots:
 
 Screenshots
