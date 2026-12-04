@@ -45,6 +45,41 @@ services:
         iconIdentifier: 'ext-plesk-widget-icon'
         height: 'medium'
 
+  dashboard.widget.plesk.limits:
+    class: 'StefanFroemken\PleskWidget\Widget\LimitsWidget'
+    arguments:
+      $dataProvider: '@StefanFroemken\PleskWidget\DataProvider\LimitsDataProvider'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.limits'
+        groupNames: 'systemInfo'
+        title: 'Plesk Subscription Limits'
+        description: 'Show subscription limits and current usage'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.certificate:
+    class: 'StefanFroemken\PleskWidget\Widget\CertificateWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.certificate'
+        groupNames: 'systemInfo'
+        title: 'Plesk SSL Certificate'
+        description: 'Show live TLS certificate status and expiration'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.logs:
+    class: 'StefanFroemken\PleskWidget\Widget\DomainLogsWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.logs'
+        groupNames: 'systemInfo'
+        title: 'Plesk Domain Error Logs'
+        description: 'Show recent domain error log entries from Plesk REST API'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
   StefanFroemken\PleskWidget\Service\PleskSiteService:
     arguments:
       $cache: '@cache.runtime'
