@@ -86,3 +86,31 @@ Screenshots
 
     This widget only works if you have configured a "domain" in the Plesk
     Server record. If set, you will see PHP settings for the selected domain.
+
+..  figure:: /Images/PleskSubscriptionLimits.png
+    :alt: Dashboard widget showing Plesk subscription limits and usage
+    :class: with-shadow
+
+    This widget shows subscription limits and current usage for sites,
+    subdomains, databases, mailboxes, and traffic, including Unlimited support.
+
+..  figure:: /Images/PleskSslCertificate.png
+    :alt: Dashboard widget showing SSL certificate status and expiration
+    :class: with-shadow
+
+    This widget shows the live TLS certificate status, remaining days,
+    expiration date, and issuer for the configured domain.
+
+..  figure:: /Images/PleskDomainErrorLogs.png
+    :alt: Dashboard widget showing recent domain error log entries
+    :class: with-shadow
+
+    This widget shows the last five lines of the domain error_log for Apache
+    and PHP-FPM (HTTP and HTTPS).
+
+..  figure:: /Images/PleskDatabase.png
+    :alt: Dashboard widget showing TYPO3 database size and version
+    :class: with-shadow
+
+    This widget shows the active TYPO3 database name, version, table count,
+    and data, index, and total sizes.
