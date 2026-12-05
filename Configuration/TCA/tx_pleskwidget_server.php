@@ -34,9 +34,7 @@ return [
                 --palette--;plesk_widget.db:palette.title;title,
                 --palette--;plesk_widget.db:palette.pleskServer;pleskServer,
                 --palette--;plesk_widget.db:palette.pleskCredentials;pleskCredentials,
-                --palette--;plesk_widget.db:palette.domain;domain,
-                --div--;frontend.tca:pages.tabs.access,
-                --palette--;frontend.tca:pages.palettes.access;access',
+                --palette--;plesk_widget.db:palette.domain;domain',
         ],
     ],
     'palettes' => [
@@ -51,9 +49,6 @@ return [
         ],
         'domain' => [
             'showitem' => 'domain',
-        ],
-        'access' => [
-            'showitem' => 'starttime;frontend.ttc:starttime_formlabel,endtime;frontend.ttc:endtime_formlabel',
         ],
     ],
     'columns' => [
@@ -87,7 +82,10 @@ return [
             'config' => [
                 'type' => 'number',
                 'format' => 'integer',
-                'max' => 5,
+                'range' => [
+                    'lower' => 1,
+                    'upper' => 65535,
+                ],
                 'default' => 8443,
                 'placeholder' => '8443',
             ],

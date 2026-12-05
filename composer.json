@@ -24,20 +24,17 @@
 	},
 	"require": {
 		"php": "^8.2",
-		"plesk/api-php-lib": "2.2.1",
-		"typo3/cms-core": "^14.1",
-		"typo3/cms-dashboard": "^14.1"
+		"ext-openssl": "*",
+		"plesk/api-php-lib": "^2.2",
+		"typo3/cms-backend": "^14.3",
+		"typo3/cms-core": "^14.3",
+		"typo3/cms-dashboard": "^14.3"
 	},
 	"require-dev": {
-		"ergebnis/composer-normalize": "^2.44",
-		"friendsofphp/php-cs-fixer": "^3.88",
-		"phpstan/phpdoc-parser": "^2.3",
-		"phpstan/phpstan": "^2.1",
-		"phpunit/phpunit": "^11.5",
-		"ssch/typo3-rector": "^3.6",
-		"typo3/cms-install": "^14.1",
+		"ergebnis/composer-normalize": "^2.59",
+		"ssch/typo3-rector": "^3.18",
 		"typo3/coding-standards": "^0.8",
-		"typo3/testing-framework": "^9.4"
+		"typo3/testing-framework": "^9.7"
 	},
 	"replace": {
 		"typo3-ter/plesk-widget": "self.version"
@@ -65,9 +62,14 @@
 	},
 	"extra": {
 		"typo3/cms": {
-			"app-dir": ".Build",
+			"Package": {
+				"providesPackages": {
+					"plesk/api-php-lib": "Resources/Private/Php/plesk/api-php-lib"
+				}
+			},
 			"extension-key": "plesk_widget",
-			"web-dir": ".Build/public"
+			"version": "5.0.0",
+			"web-dir": ".Build/web"
 		}
 	}
 }
