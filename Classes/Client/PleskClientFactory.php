@@ -13,10 +13,8 @@ namespace StefanFroemken\PleskWidget\Client;
 
 use PleskX\Api\Client;
 use Psr\Log\LoggerInterface;
-use StefanFroemken\PleskWidget\PasswordPolicy\Validator\PleskPasswordValidator;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherService;
-use TYPO3\CMS\Core\Crypto\Cipher\CipherValue;
-use TYPO3\CMS\Core\Crypto\Cipher\KeyFactory;
+use StefanFroemken\PleskWidget\Service\PleskTokenCipherService;
+use StefanFroemken\PleskWidget\Validator\PleskHostValidator;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -24,14 +22,30 @@ readonly class PleskClientFactory
 {
     public function __construct(
         private LoggerInterface $logger,
-        private CipherService $cipherService,
-        private KeyFactory $keyFactory,
+        private PleskTokenCipherService $tokenCipherService,
+        private PleskHostValidator $hostValidator,
     ) {}
 
     /**
      * @throws ExtensionSettingException
      */
     public function create(Record $record): Client
+    {
+        $apiKey = $this->getApiKey($record);
+
+        $pleskClient = new Client(
+            $record->get('host'),
+            (int)$record->get('port'),
+        );
+        $pleskClient->setSecretKey($apiKey);
+
+        return $pleskClient;
+    }
+
+    /**
+     * @throws ExtensionSettingException
+     */
+    public function getApiKey(Record $record): string
     {
         if ($this->validateRecord($record) === false) {
             throw new ExtensionSettingException(
@@ -40,35 +54,14 @@ readonly class PleskClientFactory
             );
         }
 
-        $encryptedPassword = $record->get('password');
-        if ($encryptedPassword !== '') {
-            try {
-                $secretKey = $this->keyFactory->deriveSharedKeyFromEncryptionKey(PleskPasswordValidator::ENCRYPTION_SEED);
-                $cipherValue = CipherValue::fromSerialized($encryptedPassword);
-                $password = $this->cipherService->decrypt($cipherValue, $secretKey);
-            } catch (\Exception $e) {
-                // If decryption fails, we assume the password is still in plain text
-                // (e.g. for records created before this feature was introduced).
-                $this->logger->debug('Failed to decrypt Plesk password: ' . $e->getMessage());
-            }
-        }
-
-        $pleskClient = new Client(
-            $record->get('host'),
-            (int)$record->get('port'),
-        );
-        $pleskClient->setCredentials(
-            $record->get('username'),
-            $password,
-        );
-
-        return $pleskClient;
+        return $this->tokenCipherService->decrypt((string)$record->get('token'));
     }
 
     private function validateRecord(Record $record): bool
     {
-        if ($record->get('host') === '') {
-            $this->logger->error('Plesk host must not be empty');
+        $host = trim((string)$record->get('host'));
+        if (!$this->hostValidator->isValid($host)) {
+            $this->logger->error('Plesk host must be a valid hostname or public IP address');
             return false;
         }
 
@@ -77,13 +70,8 @@ readonly class PleskClientFactory
             return false;
         }
 
-        if ($record->get('username') === '') {
-            $this->logger->error('Plesk username must not be empty');
-            return false;
-        }
-
-        if ($record->get('password') === '') {
-            $this->logger->error('Plesk password must not be empty');
+        if ($record->get('token') === '') {
+            $this->logger->error('Plesk token must not be empty');
             return false;
         }
 

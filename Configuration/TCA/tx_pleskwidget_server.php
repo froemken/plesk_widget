@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of the package stefanfroemken/plesk-widget.
  *
  * For the full copyright and license information, please read the
  * LICENSE file that was distributed with this source code.
  */
-
 return [
     'ctrl' => [
         'title' => 'plesk_widget.db:pleskServer',
@@ -43,10 +44,10 @@ return [
             'showitem' => 'title, hidden',
         ],
         'pleskServer' => [
-            'showitem' => 'host, port',
+            'showitem' => 'host, port, --linebreak--, verify_ssl',
         ],
         'pleskCredentials' => [
-            'showitem' => 'username, password',
+            'showitem' => 'username, password, --linebreak--, token',
         ],
         'domain' => [
             'showitem' => 'domain',
@@ -91,14 +92,27 @@ return [
                 'placeholder' => '8443',
             ],
         ],
+        'verify_ssl' => [
+            'exclude' => true,
+            'label' => 'plesk_widget.db:verify_ssl',
+            'description' => 'plesk_widget.db:verify_ssl.description',
+            'config' => [
+                'type' => 'check',
+                'renderType' => 'checkboxToggle',
+                'default' => 1,
+            ],
+        ],
         'username' => [
             'exclude' => true,
             'label' => 'plesk_widget.db:username',
             'description' => 'plesk_widget.db:username.description',
             'config' => [
-                'type' => 'input',
-                'required' => true,
+                'type' => 'user',
+                'renderType' => 'pleskCredentialInput',
                 'max' => 255,
+                'parameters' => [
+                    'isPassword' => false,
+                ],
             ],
         ],
         'password' => [
@@ -106,9 +120,21 @@ return [
             'label' => 'plesk_widget.db:password',
             'description' => 'plesk_widget.db:password.description',
             'config' => [
+                'type' => 'user',
+                'renderType' => 'pleskCredentialInput',
+                'max' => 255,
+                'parameters' => [
+                    'isPassword' => true,
+                ],
+            ],
+        ],
+        'token' => [
+            'exclude' => true,
+            'label' => 'plesk_widget.db:token',
+            'description' => 'plesk_widget.db:token.description',
+            'config' => [
                 'type' => 'password',
                 'hashed' => false,
-                'required' => true,
                 // This field stores encrypted data using TYPO3's CipherService (XChaCha20-Poly1305).
                 // The 'plesk-widget' passwordPolicy (defined in ext_localconf.php) is applied via the
                 // DataHandlerHook (processDatamap_preProcessFieldArray) and limits the plaintext input

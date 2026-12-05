@@ -11,19 +11,15 @@ declare(strict_types=1);
 
 namespace StefanFroemken\PleskWidget\Plesk\Webspace;
 
-class Limit extends \PleskX\Api\AbstractStruct
+final readonly class Limit
 {
-    /** @var string */
-    public $name;
+    public string $name;
 
-    /** @var string */
-    public $value;
+    public string $value;
 
-    public function __construct($apiResponse)
+    public function __construct(\SimpleXMLElement $apiResponse)
     {
-        $this->initScalarProperties($apiResponse, [
-            'name',
-            'value',
-        ]);
+        $this->name = (string)($apiResponse->name ?? '');
+        $this->value = (string)($apiResponse->value ?? '');
     }
 }

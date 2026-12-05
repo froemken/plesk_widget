@@ -16,10 +16,10 @@ use StefanFroemken\PleskWidget\Client\ExtensionSettingException;
 use StefanFroemken\PleskWidget\Client\PleskClientFactory;
 use StefanFroemken\PleskWidget\DataProvider\ServerDataProvider;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
-use StefanFroemken\PleskWidget\Service\PleskSiteService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Domain\Record;
-use TYPO3\CMS\Core\Settings\SettingDefinition;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\Provider\ButtonProvider;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -27,81 +27,92 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-readonly class ServerWidget implements WidgetRendererInterface
+final readonly class ServerWidget implements WidgetRendererInterface
 {
+    // External endpoint used to determine the public IP address of the server.
+    private const EXTERNAL_IP_URL = 'https://ipecho.net/plain';
+
     public function __construct(
         private WidgetConfigurationInterface $configuration,
         private BackendViewFactory $backendViewFactory,
         private PleskServerRecordService $pleskServerRecordService,
         private ServerDataProvider $dataProvider,
         private PleskClientFactory $pleskClientFactory,
-        private PleskSiteService $pleskSiteService,
     ) {}
 
     public function getSettingsDefinitions(): array
     {
         return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
+            $this->pleskServerRecordService->createServerSettingDefinition(),
         ];
     }
 
     public function renderWidget(WidgetContext $context): WidgetResult
     {
         $view = $this->backendViewFactory->create($context->request);
+        $view->assignMultiple($this->resolveWidgetVariables($context));
 
+        return new WidgetResult(
+            content: $view->render('Widget/Server'),
+            label: $this->configuration->getTitle(),
+            refreshable: true,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveWidgetVariables(WidgetContext $context): array
+    {
         $variables = [
             'configuration' => $context->configuration,
             'error' => '',
         ];
 
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-
-        if ($pleskServerRecordUid === 0) {
-            $variables['error'] = 'Please use the configuration icon to select a Plesk server record '
-                . 'created on the TYPO3 root page (ID 0).';
-        } elseif (
-            ($pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid))
-            && !$pleskServerRecord instanceof Record
-        ) {
-            $variables['error'] = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
-        } else {
-            try {
-                $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
-                $externalIpAddress = $this->getExternalIpAddress();
-
-                $variables['customer'] = $this->dataProvider->getCustomer($pleskClient);
-                $variables['externalIpAddress'] = $externalIpAddress;
-                $variables['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
-
-                if (
-                    ($domain = $pleskServerRecord->get('domain'))
-                    && ($site = $this->pleskSiteService->getSiteByName($domain, $pleskClient))
-                    && $ipAddresses = $site->getHosting()->getIpAddresses()
-                ) {
-                    $variables['ipAddresses'] = $ipAddresses;
-                }
-            } catch (ExtensionSettingException $extensionSettingException) {
-                $variables['error'] = $extensionSettingException->getMessage();
-            }
+        $resolution = $this->pleskServerRecordService->resolveFromContext($context);
+        if (!$resolution->record instanceof Record) {
+            $variables['error'] = $resolution->error;
+            return $variables;
         }
 
-        $view->assignMultiple($variables);
-
-        return new WidgetResult(
-            content: $view->render('Widget/Server'),
-            label: $context->configuration->getTitle(),
-            refreshable: true,
-        );
+        try {
+            return array_merge($variables, $this->loadWidgetData($resolution->record));
+        } catch (ExtensionSettingException $extensionSettingException) {
+            $variables['error'] = $extensionSettingException->getMessage();
+            return $variables;
+        }
     }
 
-    protected function getButtonProvider(
+    /**
+     * @return array<string, mixed>
+     * @throws ExtensionSettingException
+     */
+    private function loadWidgetData(Record $pleskServerRecord): array
+    {
+        $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
+        $externalIpAddress = $this->getExternalIpAddress();
+
+        $data = [
+            'pleskHost' => $pleskClient->getHost() . ':' . $pleskClient->getPort(),
+            'customer' => $this->dataProvider->getCustomer($pleskClient),
+            'externalIpAddress' => $externalIpAddress,
+        ];
+
+        if ($this->getBackendUser()?->isAdmin()) {
+            $data['button'] = $this->getButtonProvider($pleskClient, $pleskServerRecord, $externalIpAddress);
+        }
+
+        return $data;
+    }
+
+    private function getBackendUser(): ?BackendUserAuthentication
+    {
+        return ($GLOBALS['BE_USER'] ?? null) instanceof BackendUserAuthentication
+            ? $GLOBALS['BE_USER']
+            : null;
+    }
+
+    private function getButtonProvider(
         Client $pleskClient,
         Record $pleskServerRecord,
         string $externalIpAddress,
@@ -114,9 +125,13 @@ readonly class ServerWidget implements WidgetRendererInterface
         );
     }
 
+    /**
+     * Resolves the public IP address of the server via an external service.
+     * This also works reliably inside containerized environments such as
+     * DDEV or Docker.
+     */
     private function getExternalIpAddress(): string
     {
-        // Get external IP address. Works also within DDEV/Docker containers
-        return file_get_contents('http://ipecho.net/plain');
+        return trim((string)GeneralUtility::makeInstance(RequestFactory::class)->request(self::EXTERNAL_IP_URL)->getBody()->getContents());
     }
 }

@@ -10,12 +10,13 @@ services:
 
   dashboard.widget.plesk.webspace:
     class: 'StefanFroemken\PleskWidget\Widget\WebspaceWidget'
+    shared: false
     arguments:
       $dataProvider: '@StefanFroemken\PleskWidget\DataProvider\WebspaceDataProvider'
     tags:
       - name: dashboard.widget
         identifier: 'plesk.webspace'
-        groupNames: 'systemInfo'
+        groupNames: 'plesk'
         title: 'Plesk Webspace'
         description: 'Show used and available diskspace'
         iconIdentifier: 'ext-plesk-widget-icon'
@@ -28,7 +29,7 @@ services:
     tags:
       - name: dashboard.widget
         identifier: 'plesk.server'
-        groupNames: 'systemInfo'
+        groupNames: 'plesk'
         title: 'Plesk Server Information'
         description: 'Show server related information and login link'
         iconIdentifier: 'ext-plesk-widget-icon'
@@ -39,9 +40,55 @@ services:
     tags:
       - name: dashboard.widget
         identifier: 'plesk.php'
-        groupNames: 'systemInfo'
+        groupNames: 'plesk'
         title: 'Plesk PHP Settings'
         description: 'Show PHP related information'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.limits:
+    class: 'StefanFroemken\PleskWidget\Widget\LimitsWidget'
+    arguments:
+      $dataProvider: '@StefanFroemken\PleskWidget\DataProvider\LimitsDataProvider'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.limits'
+        groupNames: 'plesk'
+        title: 'Plesk Subscription Limits'
+        description: 'Show subscription limits and current usage'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.certificate:
+    class: 'StefanFroemken\PleskWidget\Widget\CertificateWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.certificate'
+        groupNames: 'plesk'
+        title: 'Plesk SSL Certificate'
+        description: 'Show live TLS certificate status and expiration'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.logs:
+    class: 'StefanFroemken\PleskWidget\Widget\DomainLogsWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.logs'
+        groupNames: 'plesk'
+        title: 'Plesk Domain Error Logs'
+        description: 'Show recent domain error log entries from Plesk REST API'
+        iconIdentifier: 'ext-plesk-widget-icon'
+        height: 'medium'
+
+  dashboard.widget.plesk.database:
+    class: 'StefanFroemken\PleskWidget\Widget\DatabaseWidget'
+    tags:
+      - name: dashboard.widget
+        identifier: 'plesk.database'
+        groupNames: 'plesk'
+        title: 'Plesk Database'
+        description: 'Show TYPO3 database size and version information'
         iconIdentifier: 'ext-plesk-widget-icon'
         height: 'medium'
 

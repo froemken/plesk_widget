@@ -64,6 +64,16 @@
         <source>The connection port for the Plesk server. The default port is 8443.</source>
       </segment>
     </unit>
+    <unit id="verify_ssl">
+      <segment state="final">
+        <source>Verify SSL certificate</source>
+      </segment>
+    </unit>
+    <unit id="verify_ssl.description">
+      <segment state="final">
+        <source>Verify the TLS certificate of the Plesk server for REST API requests. Disable only for self-signed certificates.</source>
+      </segment>
+    </unit>
     <unit id="username">
       <segment state="final">
         <source>Plesk username</source>
@@ -71,7 +81,7 @@
     </unit>
     <unit id="username.description">
       <segment state="final">
-        <source>The username for authentication on the Plesk server.</source>
+        <source>Used once together with the password to request a Plesk API Secret Key (token). Not stored in the database.</source>
       </segment>
     </unit>
     <unit id="password">
@@ -81,7 +91,17 @@
     </unit>
     <unit id="password.description">
       <segment state="final">
-        <source>The password for the Plesk account. This value is encrypted before database storage.</source>
+        <source>Used once together with the username to request a Plesk API Secret Key (token). Not stored in the database.</source>
+      </segment>
+    </unit>
+    <unit id="token">
+      <segment state="final">
+        <source>Plesk Secret Key (token)</source>
+      </segment>
+    </unit>
+    <unit id="token.description">
+      <segment state="final">
+        <source>The Plesk API Secret Key used for authentication. Automatically generated when username and password are provided, or can be entered manually. Encrypted before database storage.</source>
       </segment>
     </unit>
     <unit id="domain">

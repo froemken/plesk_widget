@@ -14,10 +14,8 @@ namespace StefanFroemken\PleskWidget\Widget;
 use StefanFroemken\PleskWidget\DataProvider\WebspaceDataProvider;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
-use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Settings\SettingDefinition;
-use TYPO3\CMS\Dashboard\Widgets\AdditionalCssInterface;
 use TYPO3\CMS\Dashboard\Widgets\EventDataInterface;
 use TYPO3\CMS\Dashboard\Widgets\JavaScriptInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -25,12 +23,10 @@ use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
 use TYPO3\CMS\Dashboard\Widgets\WidgetRendererInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetResult;
 
-class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, JavaScriptInterface, AdditionalCssInterface
+final class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, JavaScriptInterface
 {
     /**
-     * Stateless is not possible here, as we need this widget context in getEventData later
-     *
-     * @var WidgetContext|null
+     * Stateless is not possible here, as we need this widget context in getEventData later.
      */
     private ?WidgetContext $widgetContext = null;
 
@@ -44,14 +40,7 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
     public function getSettingsDefinitions(): array
     {
         return [
-            new SettingDefinition(
-                key: 'pleskServer',
-                type: 'int',
-                default: 0,
-                label: 'plesk_widget.widget:pleskServer',
-                description: 'plesk_widget.widget:pleskServer.description',
-                enum: $this->pleskServerRecordService->getPleskServerRecordsEnum(),
-            ),
+            $this->pleskServerRecordService->createServerSettingDefinition(),
             new SettingDefinition(
                 key: 'unit',
                 type: 'string',
@@ -70,38 +59,33 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
     public function renderWidget(WidgetContext $context): WidgetResult
     {
         $this->widgetContext = $context;
-
-        $error = '';
-        $pleskServerRecordUid = (int)$context->settings->get('pleskServer');
-
-        if ($pleskServerRecordUid === 0) {
-            $error = 'Please use the configuration icon to select a Plesk server record '
-                . 'created on the TYPO3 root page (ID 0).';
-        } elseif (
-            ($pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord($pleskServerRecordUid))
-            && !$pleskServerRecord instanceof Record
-        ) {
-            $error = 'The selected Plesk server record (ID: ' . $pleskServerRecordUid . ') was not found.';
-        }
+        $resolution = $this->pleskServerRecordService->resolveFromContext($context);
 
         $view = $this->backendViewFactory->create($context->request);
         $view->assignMultiple([
             'configuration' => $context->configuration,
-            'error' => $error,
+            'error' => $resolution->error,
         ]);
 
         return new WidgetResult(
             content: $view->render('Widget/Webspace'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getEventData(): array
     {
-        $pleskServerRecord = $this->pleskServerRecordService->getPleskServerRecord(
-            (int)$this->widgetContext->settings->get('pleskServer'),
-        );
+        if (!$this->widgetContext instanceof WidgetContext) {
+            return [];
+        }
+
+        $resolution = $this->pleskServerRecordService->resolveFromContext($this->widgetContext);
+        $unitSetting = (string)$this->widgetContext->settings->get('unit');
+        $displayUnit = DisplayUnit::tryFrom($unitSetting) ?? DisplayUnit::Percentage;
 
         return [
             'graphConfig' => [
@@ -115,7 +99,7 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
                         ],
                         'title' => [
                             'display' => true,
-                            'text' => 'Usage in ' . DisplayUnit::from($this->widgetContext->settings->get('unit'))->value,
+                            'text' => 'Usage in ' . $displayUnit->getLabel(),
                         ],
                         'tooltip' => [
                             'enabled' => true,
@@ -123,14 +107,9 @@ class WebspaceWidget implements WidgetRendererInterface, EventDataInterface, Jav
                     ],
                     'cutoutPercentage' => 60,
                 ],
-                'data' => $this->dataProvider->getChartData($pleskServerRecord, $this->widgetContext),
+                'data' => $this->dataProvider->getChartData($resolution->record, $this->widgetContext),
             ],
         ];
-    }
-
-    public function getCssFiles(): array
-    {
-        return [];
     }
 
     public function getJavaScriptModuleInstructions(): array

@@ -16,13 +16,14 @@ use PleskX\Api\Struct\Customer\GeneralInfo;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class ServerDataProvider
+readonly class ServerDataProvider
 {
-    public function getCustomer(Client $pleskClient): GeneralInfo
+    public function getCustomer(Client $pleskClient): ?GeneralInfo
     {
         $customers = $pleskClient->customer()->getAll();
+        $customer = reset($customers);
 
-        return current($customers);
+        return $customer instanceof GeneralInfo ? $customer : null;
     }
 
     public function getLoginLink(
@@ -30,7 +31,8 @@ class ServerDataProvider
         Record $pleskServerRecord,
         string $externalIpAddress,
     ): string {
-        if (GeneralUtility::validIP($externalIpAddress)) {
+        $customer = $this->getCustomer($pleskClient);
+        if (GeneralUtility::validIP($externalIpAddress) && $customer instanceof GeneralInfo) {
             // Return direct login link
             return sprintf(
                 '%s://%s:%d/enterprise/rsession_init.php?PLESKSESSID=%s&success_redirect_url=%s',
@@ -38,7 +40,7 @@ class ServerDataProvider
                 $pleskClient->getHost(),
                 $pleskClient->getPort(),
                 $pleskClient->server()->createSession(
-                    $pleskServerRecord->get('username'),
+                    $customer->login,
                     $externalIpAddress,
                 ),
                 '/smb/web/view',

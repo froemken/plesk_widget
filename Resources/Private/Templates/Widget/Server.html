@@ -2,26 +2,32 @@
       xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
       data-namespace-typo3-fluid="true">
 
-<f:layout name="Widget/Widget"/>
+<f:layout name="Widget/Widget" />
 
 <f:section name="main">
     <f:if condition="{error}">
-        <f:then>{error}</f:then>
+        <f:then>
+            <div class="alert alert-warning mb-0" role="alert">
+                {error}
+            </div>
+        </f:then>
         <f:else>
-            <dl>
-                <dt>Owner</dt>
-                <dd>{customer.personalName}</dd>
-            </dl>
-            <dl>
-                <dt>Server IP Address</dt>
-                <f:for each="{ipAddresses}" as="ipAddress">
-                    <dd>{ipAddress}</dd>
-                </f:for>
-            </dl>
-            <f:if condition="{externalIpAddress}">
-                <dt>Public IP Address</dt>
-                <dd>{externalIpAddress}</dd>
-            </f:if>
+            <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <span class="small text-body-secondary flex-shrink-0">Plesk Server</span>
+                <span class="fw-semibold text-truncate" title="{pleskHost}">{pleskHost}</span>
+            </div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                    <span class="text-body-secondary flex-shrink-0">Owner</span>
+                    <span class="text-end">{customer.personalName}</span>
+                </li>
+                <f:if condition="{externalIpAddress}">
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0 py-2 bg-transparent">
+                        <span class="text-body-secondary flex-shrink-0">TYPO3 Public IP</span>
+                        <span class="badge badge-default font-monospace text-wrap text-break text-end mw-100">{externalIpAddress}</span>
+                    </li>
+                </f:if>
+            </ul>
         </f:else>
     </f:if>
 </f:section>
