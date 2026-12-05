@@ -18,6 +18,9 @@ use TYPO3\CMS\Core\Utility\StringUtility;
 
 final class PleskCredentialInputElement extends AbstractFormElement
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function render(): array
     {
         $parameterArray = $this->data['parameterArray'];

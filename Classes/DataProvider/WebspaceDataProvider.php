@@ -80,7 +80,7 @@ readonly class WebspaceDataProvider
             return [];
         }
 
-        $diskSpace = (int)($this->getLimit('disk_space', $pleskClient)?->value ?? 0);
+        $diskSpace = (int)($this->getLimit('disk_space', $pleskClient)->value ?? 0);
         $httpdocs = $diskUsage->httpdocs + $diskUsage->httpsdocs;
         $usedSpace = $httpdocs + $diskUsage->dbases + $diskUsage->logs + $diskUsage->mailboxes;
         $freeSpace = $diskSpace > 0 ? max(0, $diskSpace - $usedSpace) : 0;

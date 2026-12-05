@@ -34,7 +34,7 @@ readonly class LimitsDataProvider
     {
         $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
         $xmlResult = $this->fetchWebspaceLimitsAndStat($pleskClient);
-        if ($xmlResult === null || !isset($xmlResult->data->limits, $xmlResult->data->stat)) {
+        if (!$xmlResult instanceof \SimpleXMLElement || !isset($xmlResult->data->limits, $xmlResult->data->stat)) {
             return [];
         }
 

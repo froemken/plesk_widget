@@ -9,7 +9,9 @@ declare(strict_types=1);
  * LICENSE file that was distributed with this source code.
  */
 
-defined('TYPO3') or die();
+if (!defined('TYPO3')) {
+    die();
+}
 
 use StefanFroemken\PleskWidget\Backend\FormEngine\PleskCredentialInputElement;
 use StefanFroemken\PleskWidget\Hook\DataHandlerHook;

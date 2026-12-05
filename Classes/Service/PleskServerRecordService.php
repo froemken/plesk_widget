@@ -87,10 +87,13 @@ readonly class PleskServerRecordService
                     continue;
                 }
 
-                $pleskServerRecords[(int)$pleskServer['uid']] = $this->recordFactory->createFromDatabaseRow(
+                $record = $this->recordFactory->createFromDatabaseRow(
                     self::TABLE,
                     $pleskServer,
                 );
+                if ($record instanceof Record) {
+                    $pleskServerRecords[(int)$pleskServer['uid']] = $record;
+                }
             }
         } catch (Exception $e) {
             $this->logger->error('Failed to fetch Plesk server records: ' . $e->getMessage(), ['exception' => $e]);

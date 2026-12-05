@@ -44,7 +44,7 @@ final readonly class LimitsWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/Limits'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }

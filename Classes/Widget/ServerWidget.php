@@ -19,6 +19,7 @@ use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Domain\Record;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\Provider\ButtonProvider;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -53,7 +54,7 @@ final readonly class ServerWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/Server'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }
@@ -131,6 +132,6 @@ final readonly class ServerWidget implements WidgetRendererInterface
      */
     private function getExternalIpAddress(): string
     {
-        return trim((string)GeneralUtility::getUrl(self::EXTERNAL_IP_URL));
+        return trim((string)GeneralUtility::makeInstance(RequestFactory::class)->request(self::EXTERNAL_IP_URL)->getBody()->getContents());
     }
 }

@@ -13,6 +13,7 @@ namespace StefanFroemken\PleskWidget\Widget;
 
 use StefanFroemken\PleskWidget\Client\ExtensionSettingException;
 use StefanFroemken\PleskWidget\Client\PleskClientFactory;
+use StefanFroemken\PleskWidget\Plesk\Site;
 use StefanFroemken\PleskWidget\Service\PleskServerRecordService;
 use StefanFroemken\PleskWidget\Service\PleskSiteService;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
@@ -46,7 +47,7 @@ final readonly class PhpWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/Php'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }
@@ -85,7 +86,7 @@ final readonly class PhpWidget implements WidgetRendererInterface
         try {
             $pleskClient = $this->pleskClientFactory->create($pleskServerRecord);
             $site = $this->pleskSiteService->getSiteByName($domain, $pleskClient);
-            if ($site === null) {
+            if (!$site instanceof Site) {
                 $variables['error'] = 'Plesk API can not retrieve domain information for ' . $domain;
                 return $variables;
             }

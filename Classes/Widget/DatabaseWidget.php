@@ -43,7 +43,7 @@ final readonly class DatabaseWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/Database'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }

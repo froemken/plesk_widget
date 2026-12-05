@@ -69,11 +69,14 @@ final class WebspaceWidget implements WidgetRendererInterface, EventDataInterfac
 
         return new WidgetResult(
             content: $view->render('Widget/Webspace'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getEventData(): array
     {
         if (!$this->widgetContext instanceof WidgetContext) {

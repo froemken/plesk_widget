@@ -43,7 +43,7 @@ final readonly class CertificateWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/Certificate'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }

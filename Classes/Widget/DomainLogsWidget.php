@@ -44,7 +44,7 @@ final readonly class DomainLogsWidget implements WidgetRendererInterface
 
         return new WidgetResult(
             content: $view->render('Widget/DomainLogs'),
-            label: $context->configuration->getTitle(),
+            label: $this->configuration->getTitle(),
             refreshable: true,
         );
     }

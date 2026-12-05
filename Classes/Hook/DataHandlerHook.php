@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace StefanFroemken\PleskWidget\Hook;
 
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\BadResponseException;
 use Psr\Log\LoggerInterface;
 use StefanFroemken\PleskWidget\PasswordPolicy\Validator\PleskPasswordValidator;
 use StefanFroemken\PleskWidget\Service\PleskTokenCipherService;
@@ -165,7 +165,7 @@ final readonly class DataHandlerHook
 
     private function formatSecretKeyErrorMessage(\Throwable $e): string
     {
-        $statusCode = $e instanceof RequestException ? $e->getResponse()?->getStatusCode() : null;
+        $statusCode = $e instanceof BadResponseException ? $e->getResponse()->getStatusCode() : null;
 
         return match ($statusCode) {
             401 => 'Plesk authentication failed (HTTP 401). Please verify your username and password.',
