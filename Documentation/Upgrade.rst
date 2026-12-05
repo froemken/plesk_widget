@@ -103,7 +103,9 @@ TYPO3 Install Tool (extension configuration). Additionally, the
 These global settings have been removed in favor of a more flexible,
 record-based configuration.
 
-Breaking Changes
+..  _upgrade-breaking-changes:
+
+Breaking changes
 ----------------
 
 *   **Removed Global Extension Settings:** The global extension settings for
@@ -113,7 +115,9 @@ Breaking Changes
     has been updated from version 1.1.2 to 2.2.1. This updated version is also
     directly included for Classic/ZIP package installations.
 
-Migration Steps
+..  _upgrade-migration-steps:
+
+Migration steps
 ---------------
 
 1.  **Create Plesk Server Records:** You must now create dedicated "Plesk Server"

@@ -39,8 +39,9 @@ To configure a Plesk server:
         :type: string
         :Required: true
 
-        Enter the hostname or IP address where this extension can access the Plesk system.
-        If not known, you may try your website domain name (without scheme, path, and port).
+        Hostname or IP address where this extension can access the Plesk
+        system. If you do not know it, try your website domain name (without
+        scheme, path, and port).
 
         **Example**: plesk.example.com or 192.168.1.100
 
@@ -72,10 +73,10 @@ To configure a Plesk server:
         Non-persistent field (`renderType => 'pleskCredentialInput'`). When both
         `username` and `password` are provided on save, `DataHandlerHook`
         connects to the Plesk server, requests a Secret Key via the Plesk REST
-        API (`POST /api/v2/auth/keys`), and
-        stores it encrypted in `token`. Neither `username` nor `password` is
-        stored in the database. If both fields are left empty, a manually
-        entered or existing `token` is preserved.
+        API (`POST /api/v2/auth/keys`), and stores it encrypted in `token`.
+        Neither `username` nor `password` is stored in the database. If both
+        fields are left empty, a manually entered or existing `token` is
+        preserved.
 
         **Example**: plesk-user
 

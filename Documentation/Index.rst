@@ -4,8 +4,8 @@
 Plesk Widget
 ============
 
-With EXT:plesk_widget you get some cool EXT:dashboard widgets to show various
-information about your plesk server and PHP information of one specific domain.
+With EXT:plesk_widget you get EXT:dashboard widgets to show various
+information about your Plesk server, domain configuration, and TYPO3 database.
 
 ..  toctree::
     :glob:

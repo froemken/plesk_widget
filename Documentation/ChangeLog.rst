@@ -27,7 +27,7 @@ ChangeLog
 **Version 3.0.1**
 
 *   Add builder pattern for ExtConf
-*   Add functial tests for ExtConf
+*   Add functional tests for ExtConf
 
 **Version 3.0.0**
 

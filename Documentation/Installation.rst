@@ -11,15 +11,14 @@ Installation
 Install with Composer
 =====================
 
-If your TYPO3 installation works in composer mode, please execute following
-command:
+If your TYPO3 installation runs in Composer mode, run the following commands:
 
 ..  code-block:: bash
 
     composer req stefanfroemken/plesk-widget
     vendor/bin/typo3 extension:setup --extension=plesk_widget
 
-If you work with DDEV please execute this command:
+If you work with DDEV, run these commands:
 
 ..  code-block:: bash
 
@@ -33,29 +32,28 @@ See also `Installing extensions, TYPO3 Getting started <https://docs.typo3.org/p
 Install in Classic Mode
 =======================
 
-On non composer based TYPO3 installations you can install `plesk_widget` still
-over the ExtensionManager:
+On non-Composer TYPO3 installations, you can still install `plesk_widget`
+via the Extension Manager:
 
 ..  rst-class:: bignums
 
-1.  Login
+1.  Log in
 
-    Login to backend of your TYPO3 installation as an administrator or system
-    maintainer.
+    Log in to the TYPO3 backend as an administrator or system maintainer.
 
-2.  Open ExtensionManager
+2.  Open Extension Manager
 
-    Click on `Extensions` from the left menu to open the ExtensionManager.
+    Click `Extensions` in the left menu to open the Extension Manager.
 
 3.  Update Extensions
 
-    Choose `Get Extensions` from the upper selectbox and click on
-    the `Update now` button at the upper right.
+    Choose `Get Extensions` from the upper select box and click `Update now`
+    at the upper right.
 
 4.  Install `plesk_widget`
 
-    Use the search field to find `plesk_widget`. Choose the `plesk_widget` line from
-    the search result and click on the cloud icon to install `plesk_widget`.
+    Use the search field to find `plesk_widget`. Select `plesk_widget` from
+    the search results and click the cloud icon to install it.
 
 ..  _installation-next-step:
 
