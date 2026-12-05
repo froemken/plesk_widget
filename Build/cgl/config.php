@@ -9,6 +9,15 @@ declare(strict_types=1);
  * LICENSE file that was distributed with this source code.
  */
 
+/**
+ * This file represents the configuration for Code Sniffing PER-related
+ * automatic checks of coding guidelines.
+ * This configuration is originally provided by the official TYPO3 14.3.0 Git repository.
+ * It has been copied into the extension folder and adapted where necessary
+ * to be compatible with this project (PHP 8.3, TYPO3 14.3).
+ * Run checks with:
+ * Build/Scripts/runTests.sh -p 8.3 -s cgl
+ */
 if (PHP_SAPI !== 'cli') {
     die('This script supports command line usage only. Please check your command.');
 }
@@ -27,16 +36,7 @@ $typo3Rules = [
     'function_declaration' => [
         'closure_fn_spacing' => 'none',
     ],
-    'function_to_constant' => [
-        'functions' => [
-            'get_called_class',
-            'get_class',
-            'get_class_this',
-            'php_sapi_name',
-            'phpversion',
-            'pi',
-        ],
-    ],
+    'function_to_constant' => ['functions' => ['get_called_class', 'get_class', 'get_class_this', 'php_sapi_name', 'phpversion', 'pi']],
     'type_declaration_spaces' => true,
     'global_namespace_import' => ['import_classes' => false, 'import_constants' => false, 'import_functions' => false],
     'list_syntax' => ['syntax' => 'short'],
@@ -67,8 +67,7 @@ $typo3Rules = [
     'ordered_imports' => ['imports_order' => ['class', 'function', 'const'], 'sort_algorithm' => 'alpha'],
     'php_unit_construct' => ['assertions' => ['assertEquals', 'assertSame', 'assertNotEquals', 'assertNotSame']],
     'php_unit_mock_short_will_return' => true,
-    'php_unit_test_case_static_method_calls' => [
-        'call_type' => 'self',
+    'php_unit_test_case_static_method_calls' => ['call_type' => 'self',
         'methods' => [
             'any' => 'this',
             'atLeast' => 'this',
@@ -93,6 +92,7 @@ $typo3Rules = [
     'phpdoc_trim' => true,
     'phpdoc_types' => true,
     'phpdoc_types_order' => ['null_adjustment' => 'always_last', 'sort_algorithm' => 'none'],
+    'protected_to_private' => true,
     'return_type_declaration' => ['space_before' => 'none'],
     'single_quote' => true,
     'single_space_around_construct' => true,
@@ -103,8 +103,8 @@ $typo3Rules = [
     'yoda_style' => ['equal' => false, 'identical' => false, 'less_and_greater' => false],
 ];
 
-// 2. Custom Overrides
-$customRules = [
+// 2. Custom stefanfroemken Overrides
+$stefanfroemkenRules = [
     'braces_position' => [
         'allow_single_line_anonymous_functions' => false,
         'allow_single_line_empty_anonymous_classes' => true,
@@ -168,19 +168,16 @@ $customRules = [
     ],
 ];
 
-// Merge rules: customRules will overwrite typo3Rules in case of conflicts
-$mergedRules = array_merge($typo3Rules, $customRules);
+// Merge rules: stefanfroemkenRules will overwrite typo3Rules in case of conflicts
+$mergedRules = array_merge($typo3Rules, $stefanfroemkenRules);
 
 return (new \PhpCsFixer\Config())
     ->setParallelConfig(\PhpCsFixer\Runner\Parallel\ParallelConfigFactory::detect())
     ->setFinder(
         (new PhpCsFixer\Finder())
+            ->exclude(['var', 'packages', 'Resources'])
             ->ignoreVCSIgnored(true)
-            ->in([
-                __DIR__ . '/../..',
-            ])
-            ->exclude('Resources/Private/Php')
-            ->exclude('Build')
+            ->in(__DIR__ . '/../../'),
     )
     ->setRiskyAllowed(true)
     ->setRules($mergedRules);

@@ -1,10 +1,14 @@
 {
 	"name": "stefanfroemken/plesk-widget",
-	"type": "typo3-cms-extension",
 	"description": "Plesk Widget - Shows information about your plesk based customer control center",
 	"license": "GPL-2.0-or-later",
-	"keywords": ["typo3", "TYPO3 CMS", "plesk", "widget"],
-	"homepage": "https://www.typo3lexikon.de",
+	"type": "typo3-cms-extension",
+	"keywords": [
+		"typo3",
+		"TYPO3 CMS",
+		"plesk",
+		"widget"
+	],
 	"authors": [
 		{
 			"name": "Stefan Froemken",
@@ -12,6 +16,7 @@
 			"role": "Developer"
 		}
 	],
+	"homepage": "https://www.typo3lexikon.de",
 	"support": {
 		"email": "froemken@gmail.com",
 		"issues": "https://github.com/froemken/plesk_widget/issues",
@@ -19,13 +24,18 @@
 	},
 	"require": {
 		"php": "^8.2",
+		"plesk/api-php-lib": "2.2.1",
 		"typo3/cms-core": "^14.1",
-		"typo3/cms-dashboard": "^14.1",
-		"plesk/api-php-lib": "2.2.1"
+		"typo3/cms-dashboard": "^14.1"
 	},
 	"require-dev": {
 		"ergebnis/composer-normalize": "^2.44",
+		"friendsofphp/php-cs-fixer": "^3.88",
 		"phpstan/phpdoc-parser": "^2.3",
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^11.5",
+		"ssch/typo3-rector": "^3.6",
+		"typo3/cms-install": "^14.1",
 		"typo3/coding-standards": "^0.8",
 		"typo3/testing-framework": "^9.4"
 	},
@@ -34,23 +44,29 @@
 	},
 	"autoload": {
 		"psr-4": {
-			"StefanFroemken\\PleskWidget\\": "Classes",
-			"PleskX\\": "Resources/Private/Php/plesk/api-php-lib/src"
+			"PleskX\\": "Resources/Private/Php/plesk/api-php-lib/src",
+			"StefanFroemken\\PleskWidget\\": "Classes"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"StefanFroemken\\PleskWidget\\Tests\\": "Tests"
 		}
 	},
 	"config": {
-		"sort-packages": true,
-		"vendor-dir": ".Build/vendor",
-		"bin-dir": ".Build/bin",
 		"allow-plugins": {
+			"ergebnis/composer-normalize": true,
 			"typo3/class-alias-loader": true,
 			"typo3/cms-composer-installers": true
-		}
+		},
+		"bin-dir": ".Build/bin",
+		"sort-packages": true,
+		"vendor-dir": ".Build/vendor"
 	},
 	"extra": {
 		"typo3/cms": {
-			"extension-key": "plesk_widget",
 			"app-dir": ".Build",
+			"extension-key": "plesk_widget",
 			"web-dir": ".Build/public"
 		}
 	}
